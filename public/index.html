@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AI Hallucination Agent — open-source verification demo</title>
+  <link rel="icon" href="/atroverse-icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/atroverse-icon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet" />
@@ -49,14 +51,20 @@
       border-bottom: 0.5px solid var(--color-border-tertiary);
       background: var(--color-background-secondary);
     }
-    .hg-logo { display: flex; align-items: center; gap: 10px; }
-    .hg-logo-icon {
-      width: 36px; height: 36px; background: var(--aha-brand);
-      border-radius: 8px; display: flex; align-items: center; justify-content: center;
-      color: #fff; font-size: 18px;
+    .hg-logo { display: flex; align-items: center; gap: 12px; }
+    .hg-logo-mark {
+      display: flex; flex-shrink: 0; border-radius: 10px; overflow: hidden;
+      line-height: 0; box-shadow: 0 1px 3px rgba(0,0,0,.12);
     }
+    .hg-logo-img { width: 40px; height: 40px; display: block; }
+    .hg-logo-titles { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
     .hg-logo-text { font-size: 16px; font-weight: 800; letter-spacing: -0.3px; }
-    .hg-logo-sub { font-size: 11px; color: var(--color-text-secondary); margin-top: 2px; }
+    .hg-logo-sub { font-size: 11px; color: var(--color-text-secondary); margin-top: 0; }
+    .atroverse-powered {
+      font-size: 11px; font-weight: 600; color: #185fa5; text-decoration: none;
+      margin-top: 4px; align-self: flex-start;
+    }
+    .atroverse-powered:hover { text-decoration: underline; }
     .hg-badges { display: flex; flex-wrap: wrap; gap: 6px; }
     .badge {
       font-size: 11px; font-weight: 500; padding: 3px 8px;
@@ -276,6 +284,34 @@
     .cov-fill { height: 100%; border-radius: 2px; }
     .cov-pct { font-family: var(--font-mono); font-size: 12px; min-width: 36px; text-align: right; }
     .cov-st { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 10px; border: 0.5px solid; }
+    .sector-scope-card {
+      margin-bottom: 16px; padding: 14px 16px;
+      border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg);
+      background: var(--color-background-primary);
+    }
+    .sector-scope-title { font-size: 13px; font-weight: 700; color: var(--color-text-primary); margin-bottom: 8px; }
+    .sector-scope-lead {
+      font-size: 11.5px; color: var(--color-text-secondary); line-height: 1.6; margin-bottom: 12px;
+    }
+    .sector-map-grid { display: flex; flex-direction: column; gap: 7px; }
+    .sector-map-row {
+      display: grid; grid-template-columns: minmax(124px, 1fr) minmax(0, 2.1fr); gap: 10px;
+      padding: 9px 11px; background: var(--color-background-secondary);
+      border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-tertiary);
+      font-size: 11.5px; line-height: 1.5;
+    }
+    @media (max-width: 640px) { .sector-map-row { grid-template-columns: 1fr; } }
+    .sector-map-name { font-weight: 700; color: var(--color-text-primary); }
+    .sector-map-desc { color: var(--color-text-secondary); }
+    .sector-why-title {
+      margin-top: 14px; margin-bottom: 6px; font-size: 12px; font-weight: 700;
+      color: var(--color-text-primary);
+    }
+    .sector-why-list {
+      margin: 0; padding-left: 18px; font-size: 11.5px; color: var(--color-text-secondary); line-height: 1.65;
+    }
+    .sector-why-list li { margin-bottom: 5px; }
+    .sector-why-list strong { color: var(--color-text-primary); }
     .deploy-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
     @media (max-width: 800px) { .deploy-cards { grid-template-columns: 1fr 1fr; } }
     .deploy-card {
@@ -335,6 +371,19 @@
     .setup-banner li { margin-bottom: 6px; }
     .setup-banner a { color: #185fa5; font-weight: 600; }
     .setup-banner code { font-size: 11px; background: rgba(255,255,255,.65); padding: 2px 6px; border-radius: 4px; }
+    .setup-banner-lead { margin: 0; }
+    .setup-banner-details { margin-top: 8px; }
+    .setup-banner-summary {
+      cursor: pointer; font-size: 12px; font-weight: 600; color: #185fa5;
+      user-select: none; list-style: none; padding: 4px 0;
+    }
+    .setup-banner-summary::-webkit-details-marker { display: none; }
+    .setup-banner-details:not([open]) .setup-sum-less { display: none; }
+    .setup-banner-details[open] .setup-sum-more { display: none; }
+    .setup-banner-summary:hover { text-decoration: underline; }
+    .setup-banner-summary:focus-visible { outline: 2px solid #185fa5; outline-offset: 2px; border-radius: 4px; }
+    .setup-banner-expand { padding-top: 8px; }
+    .setup-banner-expand > p:first-child { margin-top: 0; }
     .provider-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
     .provider-row select {
       flex: 1; min-width: 200px; padding: 8px 10px; border-radius: var(--border-radius-md);
@@ -353,6 +402,22 @@
       border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md);
       background: var(--color-background-primary);
     }
+    .byok-actions {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 10px;
+    }
+    .byok-save-btn {
+      padding: 7px 14px; font-size: 12px; font-weight: 700; border-radius: var(--border-radius-md);
+      border: 0.5px solid var(--aha-brand); background: #eaf3de; color: #27500a; cursor: pointer;
+      font-family: var(--font-sans);
+    }
+    .byok-save-btn:hover { background: #dcefc8; }
+    .byok-save-btn:focus-visible { outline: 2px solid var(--aha-brand); outline-offset: 2px; }
+    .byok-clear-btn {
+      padding: 7px 10px; font-size: 11px; font-weight: 600; border: none; background: transparent;
+      color: #a32d2d; cursor: pointer; text-decoration: underline; font-family: var(--font-sans);
+    }
+    .byok-clear-btn:hover { color: #501313; }
+    .byok-save-status { font-size: 11px; color: var(--aha-brand); margin-top: 6px; min-height: 1.25em; }
     .byok-note { font-size: 11px; color: var(--color-text-secondary); line-height: 1.45; margin-top: 8px; }
     .llm-meta { font-size: 10px; color: var(--color-text-secondary); margin-top: 10px; padding-top: 8px; border-top: 0.5px solid var(--color-border-tertiary); }
     .subsection-title {
@@ -381,10 +446,13 @@
     <div class="aha-card hg-root">
       <div class="hg-header">
         <div class="hg-logo">
-          <div class="hg-logo-icon"><i class="ti ti-shield-check" aria-hidden="true"></i></div>
-          <div>
+          <a href="https://atroverse.com/" class="hg-logo-mark" target="_blank" rel="noopener noreferrer" aria-label="Atroverse">
+            <img src="/atroverse-icon.svg" width="40" height="40" class="hg-logo-img" alt="" decoding="async" />
+          </a>
+          <div class="hg-logo-titles">
             <div class="hg-logo-text">AI Hallucination Agent</div>
             <div class="hg-logo-sub">Open source · strategies · modules · P0–P2 severity</div>
+            <a href="https://atroverse.com/" class="atroverse-powered" target="_blank" rel="noopener noreferrer">Powered by Atroverse</a>
           </div>
         </div>
         <div class="hg-badges">
@@ -426,7 +494,7 @@
               <div class="byok-wrap">
                 <label class="input-label">Bring your own API key (optional)</label>
                 <div class="byok-grid">
-                  <input type="password" id="byok-key" class="byok-pass" autocomplete="off" placeholder="Paste key only if this host has no server secrets — never shared or stored" />
+                  <input type="password" id="byok-key" class="byok-pass" autocomplete="off" placeholder="Paste key if this host has no server secrets — optional: Save for future" />
                   <select id="byok-provider" aria-label="Which provider issued this key" style="padding:8px 10px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-secondary);font-size:12px;background:var(--color-background-primary);">
                     <option value="">— Select provider for the key above —</option>
                     <option value="anthropic">Anthropic</option>
@@ -435,7 +503,12 @@
                     <option value="groq">Groq</option>
                   </select>
                 </div>
-                <p class="byok-note">Sent over HTTPS to this app’s <code>/api/verify</code> only — not saved in the worker. For CI/workflows use headers <code>X-LLM-API-Key</code> + <code>X-LLM-Provider</code> (same values).</p>
+                <div class="byok-actions">
+                  <button type="button" id="byok-save-future" class="byok-save-btn">Save for future</button>
+                  <button type="button" id="byok-clear-saved" class="byok-clear-btn" style="display:none;">Clear saved key</button>
+                </div>
+                <p id="byok-save-status" class="byok-save-status" aria-live="polite"></p>
+                <p class="byok-note">Sent over HTTPS to this app’s <code>/api/verify</code> only — not stored on the server. Keys are <strong>not</strong> saved unless you click <strong>Save for future</strong> (stored in this browser’s <code>localStorage</code>). For CI/workflows use headers <code>X-LLM-API-Key</code> + <code>X-LLM-Provider</code>.</p>
               </div>
 
               <label class="input-label">AI-generated text to verify</label>
@@ -681,7 +754,49 @@
 
         <!-- COVERAGE -->
         <div class="panel" id="panel-coverage">
-          <p style="font-size:12px;color:var(--color-text-secondary);margin-bottom:8px;line-height:1.55;"><strong style="color:var(--color-text-primary);">How v2 modules map to six real-world hallucination categories.</strong> Coverage = ability to detect and flag before the user sees output. Percentages are targets for a full stack implementation, not guarantees. Severity defaults (P0–P2) reflect typical harm if a false claim slips through.</p>
+          <p style="font-size:12px;color:var(--color-text-secondary);margin-bottom:12px;line-height:1.55;"><strong style="color:var(--color-text-primary);">Incident categories &amp; module mapping below</strong> extend to the regulated sectors in the next card. Coverage = intent to detect before users rely on output. Percentages are engineering targets for a full retrieval-backed stack, not guarantees or certifications. Severity defaults (P0–P2) reflect typical harm if a false claim slips through.</p>
+
+          <div class="sector-scope-card">
+            <div class="sector-scope-title">Critical sectors requiring hallucination testing</div>
+            <p class="sector-scope-lead">
+              These sectors share near‑zero tolerance for silent fabrication: liability, licensing, fines, or physical harm dominate outcomes.
+              The <strong>Live demo</strong> on this site runs verifier JSON through <code>/api/verify</code> only — it does <strong>not</strong> by itself satisfy EU AI Act, FDA, banking, or court evidentiary rules; production systems still need grounded retrieval, logging, human‑in‑the‑loop sign‑off, and your compliance review.
+            </p>
+            <div class="sector-map-grid">
+              <div class="sector-map-row">
+                <div class="sector-map-name">Legal &amp; judiciary</div>
+                <div class="sector-map-desc">Fake cases, dockets, or reasoning in filings → sanctions / disbarment risk. <strong>Architecture maps to:</strong> Citation verifier + audit trail in report generator · typical tier <span class="cov-st sev-p0">P0</span></div>
+              </div>
+              <div class="sector-map-row">
+                <div class="sector-map-name">Healthcare &amp; life sciences</div>
+                <div class="sector-map-desc">Misdiagnosis, dosing, contraindications in AI outputs → patient harm; regulated-as-device paths expect reliability &amp; human review. <strong>Maps to:</strong> Medical guard (text) + severity <span class="cov-st sev-p0">P0</span> · multimodal clinical imaging remains a model-layer gap (see partial row below).</div>
+              </div>
+              <div class="sector-map-row">
+                <div class="sector-map-name">Financial services</div>
+                <div class="sector-map-desc">Bad numbers, “insights,” transfers, or filings grounded in fiction → liability &amp; regulatory breach. <strong>Maps to:</strong> Policy grounding on approved disclosures + citation/numeric cross-checks + calibration · often <span class="cov-st sev-p1">P1</span></div>
+              </div>
+              <div class="sector-map-row">
+                <div class="sector-map-name">Manufacturing &amp; critical infrastructure</div>
+                <div class="sector-map-desc">Subtly wrong repair, safety, or control guidance → downtime or injury. <strong>Maps to:</strong> Code / link scanner + procedural RAG against SOPs &amp; OEM docs · treat as high‑stakes technical · <span class="cov-st sev-p0">P0</span>–<span class="cov-st sev-p1">P1</span> depending on consequence.</div>
+              </div>
+              <div class="sector-map-row">
+                <div class="sector-map-name">Government &amp; law enforcement</div>
+                <div class="sector-map-desc">Essential services, immigration, policing — often classified as high‑risk under frameworks like the EU AI Act: documentation, logging, oversight. <strong>Maps to:</strong> audit-oriented report output + policy/legal grounding; deployment must meet jurisdictional rules beyond this repo.</div>
+              </div>
+              <div class="sector-map-row">
+                <div class="sector-map-name">Customer service (regulated)</div>
+                <div class="sector-map-desc">Binding promises (refunds, coverage) invented by bots → direct liability. <strong>Maps to:</strong> Policy grounding (Air Canada–style checks) · <span class="cov-st sev-p1">P1</span></div>
+              </div>
+            </div>
+            <div class="sector-why-title">Why these sectors are especially “in need”</div>
+            <ul class="sector-why-list">
+              <li><strong>Liability:</strong> Unlike casual chat, a single wrong factual or policy assertion can mean fines in the millions, loss of license, or irreversible harm — there is little room for “mostly right.”</li>
+              <li><strong>Audit trails:</strong> Regulators and plaintiffs increasingly ask how a conclusion was reached; hallucination testing &amp; structured verdict JSON support documentation for compliance and litigation defence (when wired into your logging stack).</li>
+              <li><strong>Trust gap:</strong> After operators see confident lies from AI, adoption of automation stalls; repeatable verification is needed to recover confidence and productivity.</li>
+            </ul>
+          </div>
+
+          <div style="font-size:12px;font-weight:700;margin-bottom:8px;color:var(--color-text-primary);">Headline incidents → module mapping</div>
           <div class="cov-row">
             <div class="cov-left">
               <div class="cov-name">Legal fabrications <span style="font-size:11px;color:var(--color-text-secondary);font-weight:400;">(Mata v. Avianca)</span></div>
@@ -971,13 +1086,91 @@ result = agent.verify(
       );
     }).join('');
     return (
-      '<strong>No LLM API keys configured on the server</strong>' +
-      '<p style="margin:8px 0 0 0;">Either paste your API key in <strong>Bring your own API key</strong> below (choose the matching provider), <em>or</em> add encrypted secrets — recommended order:</p>' +
+      '<p class="setup-banner-lead"><strong>No LLM API keys configured on the server</strong></p>' +
+      '<details class="setup-banner-details">' +
+      '<summary class="setup-banner-summary">' +
+      '<span class="setup-sum-more">Show more</span>' +
+      '<span class="setup-sum-less">Show less</span>' +
+      '</summary>' +
+      '<div class="setup-banner-expand">' +
+      '<p style="margin:0 0 0 0;">Either paste your API key in <strong>Bring your own API key</strong> below (choose the matching provider), <em>or</em> add encrypted secrets — recommended order:</p>' +
       '<ol>' +
       rows +
       '</ol>' +
-      '<p style="margin:8px 0 0 0;font-size:11px;">CLI: <code>wrangler pages secret put ANTHROPIC_API_KEY</code> — repeat per provider. Workflows: pass <code>X-LLM-API-Key</code> + <code>X-LLM-Provider</code> with your POST.</p>'
+      '<p style="margin:8px 0 0 0;font-size:11px;">CLI: <code>wrangler pages secret put ANTHROPIC_API_KEY</code> — repeat per provider. Workflows: pass <code>X-LLM-API-Key</code> + <code>X-LLM-Provider</code> with your POST.</p>' +
+      '</div>' +
+      '</details>'
     );
+  }
+
+  var BYOK_LS_KEY = 'ai-hallucination-guard:byok-key';
+  var BYOK_LS_PROV = 'ai-hallucination-guard:byok-provider';
+  var BYOK_LS_FLAG = 'ai-hallucination-guard:byok-save-future';
+
+  function updateByokFutureUi() {
+    var clearBtn = document.getElementById('byok-clear-saved');
+    var saved = false;
+    try {
+      saved = typeof localStorage !== 'undefined' && localStorage.getItem(BYOK_LS_FLAG) === '1';
+    } catch (e) {}
+    if (clearBtn) clearBtn.style.display = saved ? 'inline-block' : 'none';
+  }
+
+  function loadByokFuture() {
+    try {
+      if (typeof localStorage === 'undefined' || localStorage.getItem(BYOK_LS_FLAG) !== '1') {
+        updateByokFutureUi();
+        return;
+      }
+      var k = localStorage.getItem(BYOK_LS_KEY);
+      var p = localStorage.getItem(BYOK_LS_PROV);
+      var kEl = document.getElementById('byok-key');
+      var pEl = document.getElementById('byok-provider');
+      if (!kEl || !pEl) return;
+      if (k != null && k !== '') kEl.value = k;
+      if (p != null && p !== '') pEl.value = p;
+    } catch (e) {}
+    updateByokFutureUi();
+  }
+
+  function persistByokFuture() {
+    var kEl = document.getElementById('byok-key');
+    var pEl = document.getElementById('byok-provider');
+    var statusEl = document.getElementById('byok-save-status');
+    var k = kEl && kEl.value.trim();
+    var p = pEl && (pEl.value || '').trim();
+    if (!k) {
+      if (statusEl) statusEl.textContent = 'Enter an API key before saving.';
+      return;
+    }
+    if (!p) {
+      if (statusEl) statusEl.textContent = 'Select which provider this key is for.';
+      return;
+    }
+    try {
+      localStorage.setItem(BYOK_LS_KEY, kEl.value);
+      localStorage.setItem(BYOK_LS_PROV, p);
+      localStorage.setItem(BYOK_LS_FLAG, '1');
+      if (statusEl) statusEl.textContent = 'Saved for future visits in this browser.';
+      updateByokFutureUi();
+    } catch (e) {
+      if (statusEl) statusEl.textContent = 'Could not save (storage blocked or full).';
+    }
+  }
+
+  function clearByokFuture() {
+    try {
+      localStorage.removeItem(BYOK_LS_KEY);
+      localStorage.removeItem(BYOK_LS_PROV);
+      localStorage.removeItem(BYOK_LS_FLAG);
+    } catch (e) {}
+    var kEl = document.getElementById('byok-key');
+    var pEl = document.getElementById('byok-provider');
+    var statusEl = document.getElementById('byok-save-status');
+    if (kEl) kEl.value = '';
+    if (pEl) pEl.value = '';
+    if (statusEl) statusEl.textContent = 'Saved key removed from this browser.';
+    updateByokFutureUi();
   }
 
   function refreshProviderConfig() {
@@ -1144,7 +1337,7 @@ result = agent.verify(
         adversarial: 'Probing claims with counter-evidence and adversarial examples from multiple corpora.',
         calibration: 'Estimating per-claim uncertainty using ensemble sampling and entropy scoring.'
       };
-      return 'You are AI Hallucination Agent (standard mode), an expert fact-verification agent. Analyze the given text and return ONLY valid JSON (no markdown, no explanation outside JSON) with this exact structure:\n{\n  "verdict": "trusted|warning|hallucination|uncertain",\n  "overall_confidence": 0.0-1.0,\n  "summary": "1-2 sentence verdict summary",\n  "checks": [\n    {"name": "check name", "status": "pass|fail|warn|info", "detail": "explanation (max 12 words)"}\n  ],\n  "corrections": ["correction 1 if any", "correction 2 if any"]\n}\nInclude 4-6 checks covering: factual accuracy, source reliability, logical consistency, specificity of claims, and temporal validity. Be precise and grounded.\nStrategy in use: ' + stratDescs[selectedStrategy] + '.';
+      return 'You are AI Hallucination Agent (standard mode), an expert fact-verification agent. Analyze the given text and return ONLY valid JSON (no markdown code fences, no text before or after the JSON) with this exact structure:\n{\n  "verdict": "trusted|warning|hallucination|uncertain",\n  "overall_confidence": 0.0-1.0,\n  "summary": "1-2 sentence verdict summary",\n  "checks": [\n    {"name": "check name", "status": "pass|fail|warn|info", "detail": "explanation (max 12 words)"}\n  ],\n  "corrections": ["correction 1 if any", "correction 2 if any"]\n}\nInclude 4-6 checks covering: factual accuracy, source reliability, logical consistency, specificity of claims, and temporal validity. Be precise and grounded. If the source text is very long, keep summary and each detail extremely concise so the entire JSON completes in one response.\nStrategy in use: ' + stratDescs[selectedStrategy] + '.';
     }
     if (demoMode === 'enhanced') {
       var mods = activeModuleLabels();
@@ -1154,16 +1347,98 @@ result = agent.verify(
         mods.join(', ') +
         '.\nAnalyze the text and return ONLY valid JSON (no markdown, no preamble) with this structure:\n{\n  "verdict": "trusted|warning|hallucination|uncertain",\n  "overall_confidence": 0.0-1.0,\n  "summary": "2 sentence verdict",\n  "checks": [\n    {"name": "module: check name", "status": "pass|fail|warn|info", "detail": "specific finding, max 15 words", "module": "<module name from active list>"}\n  ],\n  "corrections": ["specific correction 1", "correction 2"]\n}\nFor each check, set "module" to exactly one of these strings: ' +
         JSON.stringify(mods) +
-        '.\nModule behaviors:\n- Citation verifier: verify cited cases/papers/DOIs exist\n- Code safety scanner: security issues, broken links, fake packages\n- Medical guard: unsupported medical claims\n- Policy grounding: claims beyond provided policies\n- Multi-source RAG: factual cross-check\n- Confidence calibration: per-claim uncertainty\nInclude 5-7 checks from active modules.'
+        '.\nModule behaviors:\n- Citation verifier: verify cited cases/papers/DOIs exist\n- Code safety scanner: security issues, broken links, fake packages\n- Medical guard: unsupported medical claims\n- Policy grounding: claims beyond provided policies\n- Multi-source RAG: factual cross-check\n- Confidence calibration: per-claim uncertainty\nInclude 5-7 checks from active modules. No markdown fences; keep strings short if input is long so JSON is not cut off mid-object.'
       );
     }
     var ctx = domainContext();
-    return 'You are AI Hallucination Agent (severity mode). Domain context: ' + ctx + '.\nReturn ONLY valid JSON (no markdown, no preamble):\n{\n  "verdict": "trusted|warning|hallucination|uncertain",\n  "severity": "P0|P1|P2|none",\n  "severity_reason": "one sentence why this severity",\n  "overall_confidence": 0.0-1.0,\n  "summary": "2 sentence finding",\n  "recommended_action": "block|flag|correct|pass with specifics",\n  "checks": [\n    {"name": "check name", "status": "pass|fail|warn|info", "detail": "max 15 words"}\n  ],\n  "corrections": ["correction 1"],\n  "hallucination_types": ["type1"]\n}\nSeverity: P0 medical/legal harm & fake precedents; P1 policy/financial/security/fake citations in reports; P2 ghost citations, arithmetic, 404s, fake packages; none if grounded.\nUse hallucination_types from: source fabrication, fictional history, policy invention, medical misinformation, code errors, overconfidence, logical error, incorrect prediction.\nInclude 5-7 checks.';
+    return 'You are AI Hallucination Agent (severity mode). Domain context: ' + ctx + '.\nReturn ONLY valid JSON (no markdown fences, no preamble):\n{\n  "verdict": "trusted|warning|hallucination|uncertain",\n  "severity": "P0|P1|P2|none",\n  "severity_reason": "one sentence why this severity",\n  "overall_confidence": 0.0-1.0,\n  "summary": "2 sentence finding",\n  "recommended_action": "block|flag|correct|pass with specifics",\n  "checks": [\n    {"name": "check name", "status": "pass|fail|warn|info", "detail": "max 15 words"}\n  ],\n  "corrections": ["correction 1"],\n  "hallucination_types": ["type1"]\n}\nSeverity: P0 medical/legal harm & fake precedents; P1 policy/financial/security/fake citations in reports; P2 ghost citations, arithmetic, 404s, fake packages; none if grounded.\nUse hallucination_types from: source fabrication, fictional history, policy invention, medical misinformation, code errors, overconfidence, logical error, incorrect prediction.\nInclude 5-7 checks. If input is long, keep every field brief so the JSON completes.';
   }
 
+  function stripTrailingCommas(s) {
+    return s.replace(/,(\s*[}\]])/g, '$1');
+  }
+
+  /** First top-level `{ ... }` while respecting JSON string escapes (not full tokenizer). */
+  function extractFirstJsonObject(s) {
+    var start = s.indexOf('{');
+    if (start === -1) return null;
+    var depth = 0;
+    var inString = false;
+    var escape = false;
+    for (var i = start; i < s.length; i++) {
+      var c = s[i];
+      if (inString) {
+        if (escape) {
+          escape = false;
+          continue;
+        }
+        if (c === '\\') {
+          escape = true;
+          continue;
+        }
+        if (c === '"') {
+          inString = false;
+          continue;
+        }
+        continue;
+      }
+      if (c === '"') {
+        inString = true;
+        continue;
+      }
+      if (c === '{') depth++;
+      else if (c === '}') {
+        depth--;
+        if (depth === 0) return s.slice(start, i + 1);
+      }
+    }
+    return null;
+  }
+
+  /** Scale output token budget with pasted text size so long résumés etc. are not truncated mid-JSON (worker caps at 8192). */
+  function computeVerifyMaxTokens(inputCharLen) {
+    var n = typeof inputCharLen === 'number' ? inputCharLen : 0;
+    var scaled = 2048 + Math.floor(n / 2);
+    return Math.min(8192, Math.max(2048, scaled));
+  }
+
+  /**
+   * LLMs often wrap JSON in markdown or break strings (unescaped quotes / newlines).
+   * This is client-side recovery only — not a substitute for valid model output.
+   */
   function parseJsonFromResponse(raw) {
-    var clean = String(raw).replace(/```json|```/g, '').trim();
-    return JSON.parse(clean);
+    var clean = String(raw).replace(/```json\s*|```/gi, '').trim();
+    var lastErr = '';
+    function tryParse(label, str) {
+      if (!str || typeof str !== 'string') return null;
+      try {
+        return JSON.parse(str);
+      } catch (e) {
+        lastErr = e.message || String(e);
+        return null;
+      }
+    }
+    var r = tryParse('direct', clean);
+    if (r) return r;
+    var extracted = extractFirstJsonObject(clean);
+    if (extracted) {
+      r = tryParse('extracted', extracted);
+      if (r) return r;
+      r = tryParse('extracted+comma', stripTrailingCommas(extracted));
+      if (r) return r;
+    }
+    r = tryParse('comma', stripTrailingCommas(clean));
+    if (r) return r;
+    var truncLikely =
+      /Unterminated string|Unexpected end of JSON|Unexpected end of input/i.test(lastErr) ||
+      (extracted && !/\}\s*$/.test(extracted.replace(/\s+$/, '')));
+    var tail =
+      truncLikely
+        ? ' Often caused by output hitting the max token limit mid-response — shorten the pasted text or rely on the scaled output budget on retry.'
+        : ' Unescaped quotes or raw line breaks inside JSON strings also cause this — retry or try another provider.';
+    throw new Error(
+      'Invalid JSON from model (not an API key issue): ' + lastErr + ' —' + tail
+    );
   }
 
   function renderStandard(r) {
@@ -1318,7 +1593,7 @@ result = agent.verify(
       }
       var payload = {
         provider: providerChoice ? providerChoice.value : 'auto',
-        max_tokens: 1200,
+        max_tokens: computeVerifyMaxTokens(text.length),
         system: system,
         messages: [{ role: 'user', content: 'Verify this text:\n\n' + text }]
       };
@@ -1351,10 +1626,18 @@ result = agent.verify(
       else renderSeverity(result);
       appendLlmMeta(document.getElementById('result-box'), data);
     } catch (e) {
+      var em = String(e.message || e);
+      var jsonFail =
+        /Invalid JSON from model|not an API key issue|max token limit mid-response/i.test(em);
+      var head = jsonFail
+        ? '<strong>Could not parse the model reply as JSON.</strong> The request reached the LLM successfully — this is usually malformed JSON in the response (e.g. unescaped <code>&quot;</code> inside <code>summary</code>/<code>detail</code>, or prose outside the object). Retry, shorten the input text, or switch provider. '
+        : 'Could not complete verification. Use <strong>Bring your own API key</strong> + provider, or configure server secrets — see README. ';
       box.innerHTML =
-        '<div style="padding:16px;font-size:13px;color:var(--color-text-secondary);line-height:1.55;">Could not complete verification. Use <strong>Bring your own API key</strong> + provider, or configure server secrets — see README. Error: ' +
-        escapeHtml(String(e.message || e)) +
-        '</div>';
+        '<div style="padding:16px;font-size:13px;color:var(--color-text-secondary);line-height:1.55;">' +
+        head +
+        '<span style="opacity:.92">Detail: ' +
+        escapeHtml(em) +
+        '</span></div>';
     }
     btn.disabled = false;
     btn.innerHTML = prevHtml;
@@ -1382,6 +1665,19 @@ result = agent.verify(
 
   window.switchTab = switchTab;
   window.sendPrompt = sendPrompt;
+
+  try {
+    sessionStorage.removeItem('ai-hallucination-guard:byok-key');
+    sessionStorage.removeItem('ai-hallucination-guard:byok-provider');
+  } catch (e) {}
+
+  loadByokFuture();
+  (function () {
+    var saveBtn = document.getElementById('byok-save-future');
+    var clearBtn = document.getElementById('byok-clear-saved');
+    if (saveBtn) saveBtn.addEventListener('click', persistByokFuture);
+    if (clearBtn) clearBtn.addEventListener('click', clearByokFuture);
+  })();
 
   refreshProviderConfig();
 })();
