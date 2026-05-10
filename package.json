@@ -1,0 +1,13 @@
+{
+  "name": "ai-hallucination-guard",
+  "private": true,
+  "description": "Hallucination verification UI + Cloudflare Pages API proxy",
+  "scripts": {
+    "dev": "wrangler pages dev public",
+    "deploy": "wrangler pages deploy public",
+    "cf-typegen": "wrangler types"
+  },
+  "devDependencies": {
+    "wrangler": "^3.114.0"
+  }
+}

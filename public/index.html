@@ -1,0 +1,1390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Hallucination Agent — open-source verification demo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css" />
+  <style>
+    :root {
+      --aha-brand: #1d9e75;
+      --aha-risk: #e24b4a;
+      --color-text-primary: #1a1a1a;
+      --color-text-secondary: #5c5c5c;
+      --color-background-primary: #fff;
+      --color-background-secondary: #f7f7f5;
+      --color-background-tertiary: #eceae6;
+      --color-border-secondary: #d4d2cd;
+      --color-border-tertiary: #e8e6e1;
+      --border-radius-md: 8px;
+      --border-radius-lg: 12px;
+      --font-sans: 'Syne', system-ui, sans-serif;
+      --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--font-sans);
+      color: var(--color-text-primary);
+      background: var(--color-background-secondary);
+      min-height: 100vh;
+      padding: 24px;
+      line-height: 1.45;
+    }
+    .aha-wrap { max-width: 1100px; margin: 0 auto; }
+    .aha-card {
+      background: var(--color-background-primary);
+      border-radius: var(--border-radius-lg);
+      border: 0.5px solid var(--color-border-tertiary);
+      overflow: hidden;
+      box-shadow: 0 1px 3px rgba(0,0,0,.06);
+    }
+    .hg-root { min-height: 560px; }
+    .hg-header {
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 12px;
+      padding: 16px 20px 12px;
+      border-bottom: 0.5px solid var(--color-border-tertiary);
+      background: var(--color-background-secondary);
+    }
+    .hg-logo { display: flex; align-items: center; gap: 10px; }
+    .hg-logo-icon {
+      width: 36px; height: 36px; background: var(--aha-brand);
+      border-radius: 8px; display: flex; align-items: center; justify-content: center;
+      color: #fff; font-size: 18px;
+    }
+    .hg-logo-text { font-size: 16px; font-weight: 800; letter-spacing: -0.3px; }
+    .hg-logo-sub { font-size: 11px; color: var(--color-text-secondary); margin-top: 2px; }
+    .hg-badges { display: flex; flex-wrap: wrap; gap: 6px; }
+    .badge {
+      font-size: 11px; font-weight: 500; padding: 3px 8px;
+      border-radius: 20px; border: 0.5px solid;
+    }
+    .badge-green { background: #eaf3de; color: #3b6d11; border-color: #639922; }
+    .badge-blue { background: #e6f1fb; color: #185fa5; border-color: #378add; }
+    .badge-amber { background: #faeeda; color: #854f0b; border-color: #ba7517; }
+    .badge-red { background: #fcebeb; color: #501313; border-color: #e24b4a; }
+    .hg-tabs {
+      display: flex; border-bottom: 0.5px solid var(--color-border-tertiary);
+      padding: 0 16px; background: var(--color-background-primary);
+      overflow-x: auto;
+    }
+    .tab {
+      padding: 10px 12px; font-size: 13px; font-weight: 600;
+      cursor: pointer; color: var(--color-text-secondary);
+      border-bottom: 2px solid transparent; white-space: nowrap; transition: color .15s;
+    }
+    .tab.active { color: var(--aha-brand); border-bottom-color: var(--aha-brand); }
+    .tab:hover:not(.active) { color: var(--color-text-primary); }
+    .hg-body { padding: 20px; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .demo-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 860px) { .demo-layout { grid-template-columns: 1fr; } }
+    .input-label {
+      font-size: 12px; color: var(--color-text-secondary); margin-bottom: 6px;
+      display: block; font-weight: 600; text-transform: uppercase; letter-spacing: .5px;
+    }
+    .hg-textarea {
+      width: 100%; min-height: 96px; font-family: var(--font-mono); font-size: 12px;
+      padding: 10px 12px; border: 0.5px solid var(--color-border-secondary);
+      border-radius: var(--border-radius-md); background: var(--color-background-secondary);
+      color: var(--color-text-primary); resize: vertical; line-height: 1.5;
+    }
+    .hg-textarea:focus { outline: none; border-color: var(--aha-brand); }
+    .mode-row {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px;
+      padding: 10px 12px; background: var(--color-background-secondary);
+      border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-tertiary);
+    }
+    .mode-btn {
+      padding: 6px 12px; font-size: 12px; font-weight: 700; border-radius: 20px;
+      border: 0.5px solid var(--color-border-tertiary); cursor: pointer;
+      background: var(--color-background-primary); color: var(--color-text-secondary);
+    }
+    .mode-btn.on { border-color: var(--aha-brand); background: #eaf3de; color: #27500a; }
+    .mode-btn.sev.on { border-color: var(--aha-risk); background: #fcebeb; color: #501313; }
+    .strategy-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+    .strategy-card {
+      padding: 10px 12px; border: 0.5px solid var(--color-border-tertiary);
+      border-radius: var(--border-radius-md); cursor: pointer; transition: all .15s;
+      background: var(--color-background-primary);
+    }
+    .strategy-card.selected { border-color: var(--aha-brand); background: #eaf3de; }
+    .strategy-card-title { font-size: 12px; font-weight: 700; margin-bottom: 2px; }
+    .strategy-card-desc { font-size: 11px; color: var(--color-text-secondary); line-height: 1.4; }
+    .strategy-card.selected .strategy-card-desc { color: #3b6d11; }
+    .mod-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-bottom: 14px; }
+    .mod-card {
+      padding: 9px 11px; border: 0.5px solid var(--color-border-tertiary);
+      border-radius: var(--border-radius-md); cursor: pointer;
+      display: flex; align-items: flex-start; gap: 8px; background: var(--color-background-primary);
+    }
+    .mod-card.on { border-color: var(--aha-brand); background: #eaf3de; }
+    .mod-card.new-mod { border-color: #ba7517; }
+    .mod-card.new-mod.on { background: #faeeda; }
+    .mod-icon {
+      width: 26px; height: 26px; border-radius: 6px; display: flex;
+      align-items: center; justify-content: center; font-size: 13px; flex-shrink: 0;
+    }
+    .mod-name { font-size: 12px; font-weight: 700; }
+    .mod-desc { font-size: 11px; color: var(--color-text-secondary); line-height: 1.35; }
+    .new-badge {
+      font-size: 9px; font-weight: 700; padding: 1px 5px; margin-left: 4px;
+      background: #faeeda; color: #854f0b; border-radius: 4px; border: 0.5px solid #ba7517; vertical-align: 1px;
+    }
+    .domain-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 12px; }
+    .dc {
+      padding: 8px 10px; border: 0.5px solid var(--color-border-tertiary);
+      border-radius: var(--border-radius-md); cursor: pointer;
+      display: flex; align-items: center; gap: 7px; background: var(--color-background-primary);
+    }
+    .dc.on { border-color: var(--aha-risk); background: #fcebeb; }
+    .dc-icon {
+      width: 22px; height: 22px; border-radius: 5px;
+      display: flex; align-items: center; justify-content: center; font-size: 12px; flex-shrink: 0;
+    }
+    .dc-name { font-size: 12px; font-weight: 700; }
+    .dc-desc { font-size: 10px; color: var(--color-text-secondary); margin-top: 1px; }
+    .dc.on .dc-desc { color: #a32d2d; }
+    .demo-section { display: none; }
+    .demo-section.visible { display: block; }
+    .run-btn {
+      width: 100%; padding: 11px; background: var(--aha-brand); color: #fff;
+      border: none; border-radius: var(--border-radius-md); font-family: var(--font-sans);
+      font-size: 14px; font-weight: 700; cursor: pointer; transition: background .15s;
+    }
+    .run-btn:hover { background: #0f6e56; }
+    .run-btn:disabled { background: #9fe1cb; cursor: not-allowed; }
+    .run-btn.sev { background: var(--aha-risk); }
+    .run-btn.sev:hover { background: #a32d2d; }
+    .run-btn.sev:disabled { background: #f09595; }
+    .result-box {
+      background: var(--color-background-secondary);
+      border: 0.5px solid var(--color-border-tertiary);
+      border-radius: var(--border-radius-md); padding: 14px; min-height: 360px;
+    }
+    .result-placeholder {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      height: 320px; color: var(--color-text-secondary); gap: 10px; font-size: 13px;
+    }
+    .verdict-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 12px; border-radius: var(--border-radius-md); margin-bottom: 12px; border: 0.5px solid;
+    }
+    .verdict-trusted { background: #eaf3de; border-color: #639922; color: #27500a; }
+    .verdict-warning { background: #faeeda; border-color: #ba7517; color: #633806; }
+    .verdict-hallucination { background: #fcebeb; border-color: #e24b4a; color: #501313; }
+    .verdict-uncertain { background: #e6f1fb; border-color: #378add; color: #042c53; }
+    .verdict-label { font-size: 13px; font-weight: 700; }
+    .verdict-score { font-family: var(--font-mono); font-size: 13px; }
+    .sev-badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 11px; font-weight: 700; padding: 3px 8px;
+      border-radius: 5px; border: 0.5px solid; margin-bottom: 10px;
+    }
+    .sev-p0 { background: #fcebeb; color: #501313; border-color: #e24b4a; }
+    .sev-p1 { background: #faeeda; color: #633806; border-color: #ba7517; }
+    .sev-p2 { background: #e6f1fb; color: #042c53; border-color: #378add; }
+    .sev-ok { background: #eaf3de; color: #27500a; border-color: #639922; }
+    .confidence-bar-wrap { margin-bottom: 12px; }
+    .cb-label { display: flex; justify-content: space-between; font-size: 11px; color: var(--color-text-secondary); margin-bottom: 5px; }
+    .cb-track { height: 6px; background: var(--color-border-tertiary); border-radius: 3px; overflow: hidden; }
+    .cb-fill { height: 100%; border-radius: 3px; transition: width .55s ease; }
+    .checks-list { display: flex; flex-direction: column; gap: 8px; }
+    .check-item {
+      display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px;
+      background: var(--color-background-primary);
+      border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md);
+    }
+    .check-icon {
+      width: 20px; height: 20px; border-radius: 50%; display: flex;
+      align-items: center; justify-content: center; flex-shrink: 0; font-size: 11px; margin-top: 1px;
+    }
+    .ci-pass { background: #eaf3de; color: #27500a; }
+    .ci-fail { background: #fcebeb; color: #501313; }
+    .ci-warn { background: #faeeda; color: #633806; }
+    .ci-info { background: #e6f1fb; color: #042c53; }
+    .ci-new { background: #eeedfe; color: #26215c; }
+    .check-name { font-size: 12px; font-weight: 700; margin-bottom: 2px; }
+    .check-detail { font-size: 11px; color: var(--color-text-secondary); line-height: 1.4; }
+    .spinner {
+      width: 28px; height: 28px; border: 3px solid var(--color-border-tertiary);
+      border-top-color: var(--aha-brand); border-radius: 50%; animation: spin .8s linear infinite;
+    }
+    .run-btn.sev ~ * .spinner { border-top-color: var(--aha-risk); }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .arch-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+    @media (max-width: 700px) { .arch-grid { grid-template-columns: 1fr; } }
+    .arch-card {
+      padding: 14px 16px; border: 0.5px solid var(--color-border-tertiary);
+      border-radius: var(--border-radius-lg); background: var(--color-background-primary);
+    }
+    .arch-card-header { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .arch-icon {
+      width: 34px; height: 34px; border-radius: 8px;
+      display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0;
+    }
+    .arch-title { font-size: 13px; font-weight: 700; }
+    .arch-subtitle { font-size: 11px; color: var(--color-text-secondary); margin-top: 1px; }
+    .arch-item { display: flex; align-items: flex-start; gap: 7px; font-size: 12px; color: var(--color-text-secondary); line-height: 1.45; margin-bottom: 6px; }
+    .module-detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    @media (max-width: 700px) { .module-detail-grid { grid-template-columns: 1fr; } }
+    .md-card {
+      padding: 13px 14px; border: 0.5px solid var(--color-border-tertiary);
+      border-radius: var(--border-radius-lg); background: var(--color-background-primary);
+    }
+    .md-hdr { display: flex; align-items: center; gap: 9px; margin-bottom: 10px; }
+    .md-icon {
+      width: 32px; height: 32px; border-radius: 8px;
+      display: flex; align-items: center; justify-content: center; font-size: 15px;
+    }
+    .md-title { font-size: 12px; font-weight: 700; }
+    .md-sub { font-size: 11px; color: var(--color-text-secondary); }
+    .md-item { font-size: 11.5px; color: var(--color-text-secondary); line-height: 1.45; display: flex; gap: 6px; margin-bottom: 5px; }
+    .tier-row {
+      display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px;
+      border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg);
+      background: var(--color-background-primary); margin-bottom: 8px;
+    }
+    .tier-badge { font-size: 16px; font-weight: 800; min-width: 36px; padding-top: 2px; }
+    .tier-name { font-size: 13px; font-weight: 700; margin-bottom: 3px; }
+    .tier-desc { font-size: 12px; color: var(--color-text-secondary); line-height: 1.45; margin-bottom: 6px; }
+    .tier-examples { display: flex; flex-wrap: wrap; gap: 5px; }
+    .tier-ex { font-size: 11px; padding: 2px 7px; border-radius: 4px; border: 0.5px solid; }
+    .type-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    @media (max-width: 900px) { .type-grid { grid-template-columns: 1fr 1fr; } }
+    .type-card {
+      padding: 11px 12px; border: 0.5px solid var(--color-border-tertiary);
+      border-radius: var(--border-radius-md); background: var(--color-background-primary);
+    }
+    .type-name { font-size: 12px; font-weight: 700; margin-bottom: 3px; }
+    .type-desc { font-size: 11px; color: var(--color-text-secondary); line-height: 1.4; }
+    .type-module { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; margin-top: 6px; display: inline-block; }
+    .cov-row {
+      display: flex; align-items: center; gap: 10px; padding: 9px 11px;
+      border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md);
+      margin-bottom: 6px; background: var(--color-background-primary); flex-wrap: wrap;
+    }
+    .cov-left { flex: 1; min-width: 180px; }
+    .cov-name { font-size: 12px; font-weight: 700; }
+    .cov-sub { font-size: 11px; color: var(--color-text-secondary); }
+    .cov-bar { width: 100px; flex-shrink: 0; }
+    .cov-track { height: 4px; background: var(--color-border-tertiary); border-radius: 2px; overflow: hidden; }
+    .cov-fill { height: 100%; border-radius: 2px; }
+    .cov-pct { font-family: var(--font-mono); font-size: 12px; min-width: 36px; text-align: right; }
+    .cov-st { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 10px; border: 0.5px solid; }
+    .deploy-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    @media (max-width: 800px) { .deploy-cards { grid-template-columns: 1fr 1fr; } }
+    .deploy-card {
+      padding: 14px; border: 0.5px solid var(--color-border-tertiary);
+      border-radius: var(--border-radius-lg); background: var(--color-background-primary);
+      cursor: pointer; transition: border-color .15s;
+    }
+    .deploy-card:hover { border-color: var(--aha-brand); }
+    .deploy-card-icon {
+      width: 32px; height: 32px; border-radius: 8px;
+      display: flex; align-items: center; justify-content: center; font-size: 16px; margin-bottom: 8px;
+    }
+    .deploy-card-name { font-size: 13px; font-weight: 700; margin-bottom: 3px; }
+    .deploy-card-desc { font-size: 11px; color: var(--color-text-secondary); line-height: 1.4; }
+    .code-snippet {
+      background: var(--color-background-tertiary);
+      border: 0.5px solid var(--color-border-tertiary);
+      border-radius: var(--border-radius-md); padding: 12px 14px;
+      font-family: var(--font-mono); font-size: 11px; line-height: 1.65;
+      color: var(--color-text-secondary); margin-top: 8px; white-space: pre; overflow-x: auto;
+    }
+    .code-kw { color: var(--aha-brand); }
+    .code-str { color: #d85a30; }
+    .code-cm { color: var(--color-text-secondary); opacity: .65; }
+    .file-tree {
+      font-family: var(--font-mono); font-size: 12px; line-height: 1.75;
+      color: var(--color-text-secondary); padding: 12px 14px;
+      background: var(--color-background-secondary); border-radius: var(--border-radius-md);
+      border: 0.5px solid var(--color-border-tertiary); overflow-x: auto;
+    }
+    .ft-dir { color: #185fa5; font-weight: 500; }
+    .ft-file { color: var(--color-text-primary); }
+    .ft-comment { opacity: .55; }
+    .contrib-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
+    @media (max-width: 700px) { .contrib-grid { grid-template-columns: 1fr 1fr; } }
+    .contrib-card {
+      padding: 12px 14px; border: 0.5px solid var(--color-border-tertiary);
+      border-radius: var(--border-radius-md); background: var(--color-background-primary); text-align: center;
+    }
+    .contrib-num { font-size: 22px; font-weight: 800; color: var(--aha-brand); }
+    .contrib-label { font-size: 12px; color: var(--color-text-secondary); margin-top: 2px; }
+    .note-box {
+      margin-top: 14px; padding: 11px 13px; font-size: 12px; color: var(--color-text-secondary);
+      background: var(--color-background-secondary); border-radius: var(--border-radius-md);
+      border: 0.5px solid var(--color-border-tertiary); line-height: 1.55;
+    }
+    .footer-note {
+      margin-top: 20px; font-size: 11px; color: var(--color-text-secondary); text-align: center;
+    }
+    .footer-note a { color: #185fa5; }
+    .setup-banner {
+      padding: 12px 14px; border-radius: var(--border-radius-md); margin-bottom: 14px;
+      border: 0.5px solid #ba7517; background: #faeeda; font-size: 12px; line-height: 1.55; color: #633806;
+    }
+    .setup-banner strong { color: #402608; }
+    .setup-banner ol { margin: 8px 0 0 18px; }
+    .setup-banner li { margin-bottom: 6px; }
+    .setup-banner a { color: #185fa5; font-weight: 600; }
+    .setup-banner code { font-size: 11px; background: rgba(255,255,255,.65); padding: 2px 6px; border-radius: 4px; }
+    .provider-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+    .provider-row select {
+      flex: 1; min-width: 200px; padding: 8px 10px; border-radius: var(--border-radius-md);
+      border: 0.5px solid var(--color-border-secondary); font-family: var(--font-sans); font-size: 12px;
+      background: var(--color-background-primary); color: var(--color-text-primary);
+    }
+    .provider-hint { font-size: 11px; color: var(--color-text-secondary); flex: 1 1 100%; }
+    .byok-wrap {
+      margin-bottom: 14px; padding: 12px 14px; border-radius: var(--border-radius-md);
+      border: 0.5px dashed var(--color-border-secondary); background: var(--color-background-secondary);
+    }
+    .byok-wrap .input-label { margin-bottom: 8px; }
+    .byok-grid { display: grid; gap: 10px; }
+    .byok-pass {
+      width: 100%; padding: 9px 11px; font-family: var(--font-mono); font-size: 12px;
+      border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md);
+      background: var(--color-background-primary);
+    }
+    .byok-note { font-size: 11px; color: var(--color-text-secondary); line-height: 1.45; margin-top: 8px; }
+    .llm-meta { font-size: 10px; color: var(--color-text-secondary); margin-top: 10px; padding-top: 8px; border-top: 0.5px solid var(--color-border-tertiary); }
+    .subsection-title {
+      font-size: 12px; font-weight: 700; margin-bottom: 10px; color: var(--color-text-secondary);
+      text-transform: uppercase; letter-spacing: 0.5px;
+    }
+    .prev-grid {
+      display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 8px;
+    }
+    @media (max-width: 720px) { .prev-grid { grid-template-columns: 1fr; } }
+    .prev-cell {
+      font-size: 12px; padding: 8px 10px; background: var(--color-background-secondary);
+      border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-tertiary);
+    }
+    .prev-cell strong { display: block; margin-bottom: 4px; color: var(--color-text-primary); }
+    .contrib-list { display: flex; flex-direction: column; gap: 8px; font-size: 12px; margin-top: 10px; }
+    .contrib-line { display: flex; align-items: flex-start; gap: 8px; }
+  </style>
+</head>
+<body>
+  <div class="aha-wrap">
+    <p class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);">
+      AI Hallucination Agent — unified open-source demo combining strategies, verification modules, and severity triage.
+    </p>
+
+    <div class="aha-card hg-root">
+      <div class="hg-header">
+        <div class="hg-logo">
+          <div class="hg-logo-icon"><i class="ti ti-shield-check" aria-hidden="true"></i></div>
+          <div>
+            <div class="hg-logo-text">AI Hallucination Agent</div>
+            <div class="hg-logo-sub">Open source · strategies · modules · P0–P2 severity</div>
+          </div>
+        </div>
+        <div class="hg-badges">
+          <span class="badge badge-green"><i class="ti ti-license" style="font-size:11px;vertical-align:-1px;margin-right:3px"></i>MIT</span>
+          
+          <span class="badge badge-amber">Multi-provider LLM</span>
+          <span class="badge badge-red">Risk triage</span>
+        </div>
+      </div>
+
+      <div class="hg-tabs">
+        <div class="tab active" data-tab="demo"><i class="ti ti-flask" style="font-size:14px;vertical-align:-2px;margin-right:6px"></i>Live demo</div>
+        <div class="tab" data-tab="arch"><i class="ti ti-circuit-board" style="font-size:14px;vertical-align:-2px;margin-right:6px"></i>Architecture</div>
+        <div class="tab" data-tab="modules"><i class="ti ti-puzzle" style="font-size:14px;vertical-align:-2px;margin-right:6px"></i>Modules &amp; risk</div>
+        <div class="tab" data-tab="coverage"><i class="ti ti-checklist" style="font-size:14px;vertical-align:-2px;margin-right:6px"></i>Coverage</div>
+        <div class="tab" data-tab="opensource"><i class="ti ti-brand-github" style="font-size:14px;vertical-align:-2px;margin-right:6px"></i>Open source</div>
+      </div>
+
+      <div class="hg-body">
+
+        <!-- DEMO -->
+        <div class="panel active" id="panel-demo">
+          <div class="demo-layout">
+            <div>
+              <div id="setup-banner" class="setup-banner" style="display:none;" role="alert"></div>
+
+              <label class="input-label">LLM backend</label>
+              <div class="provider-row">
+                <select id="llm-provider" aria-label="LLM provider">
+                  <option value="auto">Auto — first available: Anthropic → Gemini → OpenAI → Groq</option>
+                  <option value="anthropic">Anthropic (Claude)</option>
+                  <option value="gemini">Google Gemini</option>
+                  <option value="openai">OpenAI</option>
+                  <option value="groq">Groq (free tier · fast)</option>
+                </select>
+                <span id="provider-status" class="provider-hint"></span>
+              </div>
+
+              <div class="byok-wrap">
+                <label class="input-label">Bring your own API key (optional)</label>
+                <div class="byok-grid">
+                  <input type="password" id="byok-key" class="byok-pass" autocomplete="off" placeholder="Paste key only if this host has no server secrets — never shared or stored" />
+                  <select id="byok-provider" aria-label="Which provider issued this key" style="padding:8px 10px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-secondary);font-size:12px;background:var(--color-background-primary);">
+                    <option value="">— Select provider for the key above —</option>
+                    <option value="anthropic">Anthropic</option>
+                    <option value="gemini">Google Gemini</option>
+                    <option value="openai">OpenAI</option>
+                    <option value="groq">Groq</option>
+                  </select>
+                </div>
+                <p class="byok-note">Sent over HTTPS to this app’s <code>/api/verify</code> only — not saved in the worker. For CI/workflows use headers <code>X-LLM-API-Key</code> + <code>X-LLM-Provider</code> (same values).</p>
+              </div>
+
+              <label class="input-label">AI-generated text to verify</label>
+              <textarea class="hg-textarea" id="claim-input" placeholder="Paste model output, claims, code, or citations…">The Great Wall of China is visible from the moon with the naked eye. It was built entirely during the Ming Dynasty and stretches exactly 21,196 km.</textarea>
+
+              <label class="input-label" style="margin-top:14px;">Demo mode</label>
+              <div class="mode-row" role="group" aria-label="Verification mode">
+                <button type="button" class="mode-btn on" data-mode="standard" id="mode-standard">Standard strategies</button>
+                <button type="button" class="mode-btn" data-mode="enhanced" id="mode-enhanced">Enhanced modules</button>
+                <button type="button" class="mode-btn sev" data-mode="severity" id="mode-severity">Severity triage</button>
+              </div>
+
+              <div id="demo-standard" class="demo-section visible">
+                <label class="input-label">Verification strategy</label>
+                <div class="strategy-grid">
+                  <div class="strategy-card selected" data-strategy="multi_source">
+                    <div class="strategy-card-title"><i class="ti ti-database" style="font-size:12px;margin-right:4px"></i>Multi-source RAG</div>
+                    <div class="strategy-card-desc">Cross-check against multiple knowledge bases</div>
+                  </div>
+                  <div class="strategy-card" data-strategy="chain_verify">
+                    <div class="strategy-card-title"><i class="ti ti-link" style="font-size:12px;margin-right:4px"></i>Chain-of-thought verify</div>
+                    <div class="strategy-card-desc">Step-by-step logical consistency</div>
+                  </div>
+                  <div class="strategy-card" data-strategy="adversarial">
+                    <div class="strategy-card-title"><i class="ti ti-sword" style="font-size:12px;margin-right:4px"></i>Adversarial probe</div>
+                    <div class="strategy-card-desc">Counter-evidence stress test</div>
+                  </div>
+                  <div class="strategy-card" data-strategy="calibration">
+                    <div class="strategy-card-title"><i class="ti ti-adjustments" style="font-size:12px;margin-right:4px"></i>Confidence calibration</div>
+                    <div class="strategy-card-desc">Uncertainty per sub-claim</div>
+                  </div>
+                </div>
+              </div>
+
+              <div id="demo-enhanced" class="demo-section">
+                <label class="input-label">Active verification modules</label>
+                <div class="mod-grid" id="mod-grid">
+                  <div class="mod-card on" data-mod="rag">
+                    <div class="mod-icon" style="background:#e1f5ee;color:#1d9e75;"><i class="ti ti-database"></i></div>
+                    <div><div class="mod-name">Multi-source RAG</div><div class="mod-desc">Wikipedia, web, arXiv</div></div>
+                  </div>
+                  <div class="mod-card on new-mod" data-mod="citation">
+                    <div class="mod-icon" style="background:#faeeda;color:#854f0b;"><i class="ti ti-gavel"></i></div>
+                    <div><div class="mod-name">Citation verifier<span class="new-badge">v2</span></div><div class="mod-desc">CrossRef, courts, PubMed</div></div>
+                  </div>
+                  <div class="mod-card on new-mod" data-mod="code">
+                    <div class="mod-icon" style="background:#eeedfe;color:#534ab7;"><i class="ti ti-code"></i></div>
+                    <div><div class="mod-name">Code safety<span class="new-badge">v2</span></div><div class="mod-desc">AST, URLs, packages</div></div>
+                  </div>
+                  <div class="mod-card on new-mod" data-mod="medical">
+                    <div class="mod-icon" style="background:#fbeaf0;color:#993556;"><i class="ti ti-stethoscope"></i></div>
+                    <div><div class="mod-name">Medical guard<span class="new-badge">v2</span></div><div class="mod-desc">Evidence &amp; disclaimers</div></div>
+                  </div>
+                  <div class="mod-card on new-mod" data-mod="policy">
+                    <div class="mod-icon" style="background:#e6f1fb;color:#185fa5;"><i class="ti ti-file-description"></i></div>
+                    <div><div class="mod-name">Policy grounding<span class="new-badge">v2</span></div><div class="mod-desc">Vs. source documents</div></div>
+                  </div>
+                  <div class="mod-card on" data-mod="calibration">
+                    <div class="mod-icon" style="background:#eaf3de;color:#3b6d11;"><i class="ti ti-adjustments"></i></div>
+                    <div><div class="mod-name">Calibration</div><div class="mod-desc">Per-claim uncertainty</div></div>
+                  </div>
+                </div>
+              </div>
+
+              <div id="demo-severity" class="demo-section">
+                <label class="input-label">Domain context (multi-select)</label>
+                <div class="domain-grid" id="domain-grid">
+                  <div class="dc" data-domain="medical"><div class="dc-icon" style="background:#fcebeb;color:#a32d2d;"><i class="ti ti-stethoscope"></i></div><div><div class="dc-name">Medical</div><div class="dc-desc">Diagnoses, dosing</div></div></div>
+                  <div class="dc on" data-domain="legal"><div class="dc-icon" style="background:#faeeda;color:#854f0b;"><i class="ti ti-gavel"></i></div><div><div class="dc-name">Legal</div><div class="dc-desc">Cases, citations</div></div></div>
+                  <div class="dc" data-domain="technical"><div class="dc-icon" style="background:#eeedfe;color:#534ab7;"><i class="ti ti-code"></i></div><div><div class="dc-name">Technical</div><div class="dc-desc">Code, packages</div></div></div>
+                  <div class="dc" data-domain="policy"><div class="dc-icon" style="background:#e6f1fb;color:#185fa5;"><i class="ti ti-file-description"></i></div><div><div class="dc-name">Policy</div><div class="dc-desc">T&amp;Cs, internal docs</div></div></div>
+                  <div class="dc" data-domain="historical"><div class="dc-icon" style="background:#e1f5ee;color:#0f6e56;"><i class="ti ti-world"></i></div><div><div class="dc-name">Historical</div><div class="dc-desc">Events, facts</div></div></div>
+                  <div class="dc" data-domain="predictive"><div class="dc-icon" style="background:#fbeaf0;color:#993556;"><i class="ti ti-chart-line"></i></div><div><div class="dc-name">Predictive</div><div class="dc-desc">Forecasts</div></div></div>
+                </div>
+              </div>
+
+              <button type="button" class="run-btn" id="run-btn"><i class="ti ti-shield-search" style="font-size:15px;vertical-align:-2px;margin-right:6px"></i>Verify claims</button>
+            </div>
+
+            <div>
+              <label class="input-label">Verification result</label>
+              <div class="result-box" id="result-box">
+                <div class="result-placeholder" id="result-placeholder">
+                  <i class="ti ti-shield-half" style="font-size:32px;color:var(--color-border-secondary)" aria-hidden="true"></i>
+                  <span>Choose a mode and run verification</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="note-box">
+            <strong style="color:var(--color-text-primary);">How this demo runs:</strong>
+            <code>/api/verify</code> calls your chosen LLM using <strong>server-side keys only</strong> (never exposed to the browser).
+            Priority for <strong>Auto</strong>: Anthropic → Gemini → OpenAI → Groq. Configure at least one key (Cloudflare Secrets or <code>.dev.vars</code>).
+            <code>file://</code> cannot load this page’s API — use <code>npm run dev</code> or your deployed URL.
+          </div>
+        </div>
+
+        <!-- ARCHITECTURE -->
+        <div class="panel" id="panel-arch">
+          <div style="margin-bottom:16px;padding:14px 16px;background:#e1f5ee;border-radius:var(--border-radius-lg);border:0.5px solid #5dcaa5;">
+            <div style="font-size:13px;font-weight:700;color:#085041;margin-bottom:6px;">How the agent prevents hallucinations</div>
+            <div style="font-size:12px;color:#0f6e56;line-height:1.65;">A multi-layer pipeline intercepts AI outputs, decomposes them into atomic claims, verifies each claim via retrieval and optional domain modules (v2), applies a verifier LLM with calibration and severity labels (v3), and returns a calibrated confidence score with citations or corrections. Beyond verification: constrained decoding, uncertainty elicitation, and self-consistency sampling reduce bad outputs upstream.</div>
+            <div style="margin-top:10px;font-size:11px;color:#085041;line-height:1.5;"><strong>This deployed demo:</strong> the <strong>Live demo</strong> tab runs the verifier LLM through <code>/api/verify</code> (Cloudflare Function) using whichever providers you configured — citation/CodeScanner-style modules here are described as product concepts until wired to real APIs in code.</div>
+          </div>
+          <div class="arch-grid">
+            <div class="arch-card">
+              <div class="arch-card-header">
+                <div class="arch-icon" style="background:#e1f5ee;color:#1d9e75;"><i class="ti ti-cut"></i></div>
+                <div><div class="arch-title">Claim decomposer</div><div class="arch-subtitle">Layer 1 — parse &amp; split</div></div>
+              </div>
+              <div class="arch-item"><i class="ti ti-arrow-right" style="color:#1d9e75"></i>Splits complex text into atomic factual claims</div>
+              <div class="arch-item"><i class="ti ti-arrow-right" style="color:#1d9e75"></i>Detects verifiable vs. opinion statements</div>
+              <div class="arch-item"><i class="ti ti-arrow-right" style="color:#1d9e75"></i>Extracts named entities, dates, quantities</div>
+              <div class="arch-item"><i class="ti ti-arrow-right" style="color:#1d9e75"></i>Assigns verification priority per claim</div>
+            </div>
+            <div class="arch-card">
+              <div class="arch-card-header">
+                <div class="arch-icon" style="background:#e6f1fb;color:#185fa5;"><i class="ti ti-database-search"></i></div>
+                <div><div class="arch-title">RAG retriever</div><div class="arch-subtitle">Layer 2 — evidence fetch</div></div>
+              </div>
+              <div class="arch-item"><i class="ti ti-arrow-right" style="color:#185fa5"></i>Queries Wikipedia, arXiv, web search in parallel</div>
+              <div class="arch-item"><i class="ti ti-arrow-right" style="color:#185fa5"></i>Embeds claims → semantic nearest-neighbor search</div>
+              <div class="arch-item"><i class="ti ti-arrow-right" style="color:#185fa5"></i>Supports custom private knowledge bases</div>
+              <div class="arch-item"><i class="ti ti-arrow-right" style="color:#185fa5"></i>Source reliability scoring (e.g. PageRank-style)</div>
+            </div>
+            <div class="arch-card">
+              <div class="arch-card-header">
+                <div class="arch-icon" style="background:#faeeda;color:#854f0b;"><i class="ti ti-brain"></i></div>
+                <div><div class="arch-title">Verifier LLM</div><div class="arch-subtitle">Layer 3 — judge</div></div>
+              </div>
+              <div class="arch-item"><i class="ti ti-arrow-right" style="color:#ba7517"></i>Structured chain-of-thought per claim</div>
+              <div class="arch-item"><i class="ti ti-arrow-right" style="color:#ba7517"></i>Entailment: evidence supports or contradicts</div>
+              <div class="arch-item"><i class="ti ti-arrow-right" style="color:#ba7517"></i>Confidence score with calibration</div>
+              <div class="arch-item"><i class="ti ti-arrow-right" style="color:#ba7517"></i>Backends: GPT-4, Claude, Gemini, Ollama, …</div>
+            </div>
+            <div class="arch-card">
+              <div class="arch-card-header">
+                <div class="arch-icon" style="background:#eeedfe;color:#534ab7;"><i class="ti ti-report-analytics"></i></div>
+                <div><div class="arch-title">Report generator</div><div class="arch-subtitle">Layer 4 — output</div></div>
+              </div>
+              <div class="arch-item"><i class="ti ti-arrow-right" style="color:#534ab7"></i>Verdict with grounded corrections</div>
+              <div class="arch-item"><i class="ti ti-arrow-right" style="color:#534ab7"></i>Inline citation links for claims</div>
+              <div class="arch-item"><i class="ti ti-arrow-right" style="color:#534ab7"></i>JSON, HTML, Markdown, webhooks</div>
+              <div class="arch-item"><i class="ti ti-arrow-right" style="color:#534ab7"></i>Audit trail + feedback for retraining</div>
+            </div>
+          </div>
+          <div style="padding:14px 16px;border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);background:var(--color-background-primary);margin-top:4px;">
+            <div class="subsection-title">Prevention strategies beyond verification</div>
+            <div class="prev-grid">
+              <div class="prev-cell"><strong>Constrained decoding</strong>Force citations via logit bias or tool calls.</div>
+              <div class="prev-cell"><strong>Uncertainty elicitation</strong>Ask the model to surface uncertainty before asserting facts.</div>
+              <div class="prev-cell"><strong>Self-consistency</strong>Sample multiple answers; vote on the majority.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- MODULES & RISK -->
+        <div class="panel" id="panel-modules">
+          <div style="margin-bottom:14px;padding:12px 14px;background:#e1f5ee;border-radius:var(--border-radius-lg);border:0.5px solid #5dcaa5;">
+            <div style="font-size:12px;font-weight:700;color:#085041;margin-bottom:4px;">v2 — four domain-specific modules on the base pipeline</div>
+            <div style="font-size:11.5px;color:#0f6e56;line-height:1.55;">Each module is independently loadable. After claim decomposition they can run in parallel and merge into one verdict with per-module evidence trails. In the <strong>Live demo</strong>, turning modules on shapes the LLM prompt (simulated cross-checks); production-grade hooks to CourtListener, CrossRef, etc. belong in application code—same architecture as below.</div>
+          </div>
+          <div class="module-detail-grid">
+            <div class="md-card" style="border-color:#ba7517;">
+              <div class="md-hdr"><div class="md-icon" style="background:#faeeda;color:#854f0b;"><i class="ti ti-gavel"></i></div>
+                <div><div class="md-title">Citation verifier <span class="new-badge">v2</span></div><div class="md-sub">Legal, academic, scientific</div></div></div>
+              <div class="md-item"><i class="ti ti-arrow-right" style="color:#ba7517"></i>Resolves case names via CourtListener &amp; Google Scholar APIs</div>
+              <div class="md-item"><i class="ti ti-arrow-right" style="color:#ba7517"></i>Verifies DOIs and ISBNs via CrossRef and OpenAlex</div>
+              <div class="md-item"><i class="ti ti-arrow-right" style="color:#ba7517"></i>Checks PubMed IDs and arXiv IDs for existence</div>
+              <div class="md-item"><i class="ti ti-arrow-right" style="color:#ba7517"></i>Flags hallucinated docket numbers (e.g. fake WL citations)</div>
+              <div class="md-item"><i class="ti ti-arrow-right" style="color:#ba7517"></i>Returns real case summary if found, correction if not</div>
+            </div>
+            <div class="md-card" style="border-color:#ba7517;">
+              <div class="md-hdr"><div class="md-icon" style="background:#eeedfe;color:#534ab7;"><i class="ti ti-code"></i></div>
+                <div><div class="md-title">Code safety scanner <span class="new-badge">v2</span></div><div class="md-sub">Static analysis + URL validation</div></div></div>
+              <div class="md-item"><i class="ti ti-arrow-right" style="color:#534ab7"></i>AST parse: injection, XSS, unsafe eval patterns</div>
+              <div class="md-item"><i class="ti ti-arrow-right" style="color:#534ab7"></i>HTTP HEAD validates URLs (404 / redirect)</div>
+              <div class="md-item"><i class="ti ti-arrow-right" style="color:#534ab7"></i>Bandit &amp; semgrep (Python); ESLint security (JS)</div>
+              <div class="md-item"><i class="ti ti-arrow-right" style="color:#534ab7"></i>Dependency checks: package exists on PyPI/npm</div>
+              <div class="md-item"><i class="ti ti-arrow-right" style="color:#534ab7"></i>CVE lookup for referenced library versions</div>
+            </div>
+            <div class="md-card" style="border-color:#ba7517;">
+              <div class="md-hdr"><div class="md-icon" style="background:#fbeaf0;color:#993556;"><i class="ti ti-stethoscope"></i></div>
+                <div><div class="md-title">Medical guard <span class="new-badge">v2</span></div><div class="md-sub">Clinical evidence grounding</div></div></div>
+              <div class="md-item"><i class="ti ti-arrow-right" style="color:#993556"></i>Maps diagnoses and drugs to ICD-11 and RxNorm</div>
+              <div class="md-item"><i class="ti ti-arrow-right" style="color:#993556"></i>PubMed for supporting or contradicting RCTs</div>
+              <div class="md-item"><i class="ti ti-arrow-right" style="color:#993556"></i>WHO &amp; FDA cross-check for interactions</div>
+              <div class="md-item"><i class="ti ti-arrow-right" style="color:#993556"></i>Flags high-confidence claims with thin evidence</div>
+              <div class="md-item"><i class="ti ti-arrow-right" style="color:#993556"></i>Mandatory “consult a clinician” disclaimer on output</div>
+            </div>
+            <div class="md-card" style="border-color:#ba7517;">
+              <div class="md-hdr"><div class="md-icon" style="background:#e6f1fb;color:#185fa5;"><i class="ti ti-file-description"></i></div>
+                <div><div class="md-title">Policy grounding <span class="new-badge">v2</span></div><div class="md-sub">Document &amp; policy adherence</div></div></div>
+              <div class="md-item"><i class="ti ti-arrow-right" style="color:#185fa5"></i>Ingests company policies as a grounding KB</div>
+              <div class="md-item"><i class="ti ti-arrow-right" style="color:#185fa5"></i>Semantic similarity: claim vs. source paragraph</div>
+              <div class="md-item"><i class="ti ti-arrow-right" style="color:#185fa5"></i>Detects promises not in policy (Air Canada scenario)</div>
+              <div class="md-item"><i class="ti ti-arrow-right" style="color:#185fa5"></i>Sources: PDF, DOCX, Notion, Confluence, …</div>
+              <div class="md-item"><i class="ti ti-arrow-right" style="color:#185fa5"></i>Returns conflicting policy section as evidence</div>
+            </div>
+          </div>
+          <div style="margin-top:18px;font-size:13px;font-weight:700;margin-bottom:10px;">Severity tiers (v3)</div>
+          <div class="tier-row">
+            <div class="tier-badge" style="color:#e24b4a;">P0</div>
+            <div style="flex:1;">
+              <div class="tier-name" style="color:#a32d2d;">Extreme risk — blocker</div>
+              <div class="tier-desc">Life, liberty, legal integrity — block output, pager / human review, full audit trail.</div>
+              <div class="tier-examples">
+                <span class="tier-ex" style="background:#fcebeb;color:#501313;border-color:#e24b4a;">Medical misdiagnosis</span>
+                <span class="tier-ex" style="background:#fcebeb;color:#501313;border-color:#e24b4a;">Lethal dosage errors</span>
+                <span class="tier-ex" style="background:#fcebeb;color:#501313;border-color:#e24b4a;">Fabricated precedents in filings</span>
+                <span class="tier-ex" style="background:#fcebeb;color:#501313;border-color:#e24b4a;">Emergency misinformation</span>
+              </div>
+            </div>
+          </div>
+          <div class="tier-row">
+            <div class="tier-badge" style="color:#ba7517;">P1</div>
+            <div style="flex:1;">
+              <div class="tier-name" style="color:#854f0b;">High risk — escalate</div>
+              <div class="tier-desc">Financial loss, liability, reputational damage — flag, correction, operator notify, audit.</div>
+              <div class="tier-examples">
+                <span class="tier-ex" style="background:#faeeda;color:#633806;border-color:#ba7517;">Binding policy promises</span>
+                <span class="tier-ex" style="background:#faeeda;color:#633806;border-color:#ba7517;">High-stakes demo errors</span>
+                <span class="tier-ex" style="background:#faeeda;color:#633806;border-color:#ba7517;">Security backdoors in code</span>
+                <span class="tier-ex" style="background:#faeeda;color:#633806;border-color:#ba7517;">Fake citations in reports</span>
+              </div>
+            </div>
+          </div>
+          <div class="tier-row">
+            <div class="tier-badge" style="color:#378add;">P2</div>
+            <div style="flex:1;">
+              <div class="tier-name" style="color:#185fa5;">Moderate risk — correct</div>
+              <div class="tier-desc">Accuracy and credibility — inline correction, uncertainty badge, “verify this” prompt.</div>
+              <div class="tier-examples">
+                <span class="tier-ex" style="background:#e6f1fb;color:#042c53;border-color:#378add;">Non-existent citations</span>
+                <span class="tier-ex" style="background:#e6f1fb;color:#042c53;border-color:#378add;">False biographies</span>
+                <span class="tier-ex" style="background:#e6f1fb;color:#042c53;border-color:#378add;">Broken links / 404s</span>
+                <span class="tier-ex" style="background:#e6f1fb;color:#042c53;border-color:#378add;">Arithmetic errors</span>
+              </div>
+            </div>
+          </div>
+          <div class="note-box">Hallucination <em>types</em> (fabricated sources, fictional history, policy invention, etc.) appear in the Coverage tab with example mappings.</div>
+        </div>
+
+        <!-- COVERAGE -->
+        <div class="panel" id="panel-coverage">
+          <p style="font-size:12px;color:var(--color-text-secondary);margin-bottom:8px;line-height:1.55;"><strong style="color:var(--color-text-primary);">How v2 modules map to six real-world hallucination categories.</strong> Coverage = ability to detect and flag before the user sees output. Percentages are targets for a full stack implementation, not guarantees. Severity defaults (P0–P2) reflect typical harm if a false claim slips through.</p>
+          <div class="cov-row">
+            <div class="cov-left">
+              <div class="cov-name">Legal fabrications <span style="font-size:11px;color:var(--color-text-secondary);font-weight:400;">(Mata v. Avianca)</span></div>
+              <div class="cov-sub">Citation verifier → CourtListener + docket / Westlaw-style checks</div>
+            </div>
+            <span class="cov-st sev-p0">P0</span>
+            <span class="cov-st" style="background:#eaf3de;color:#27500a;border-color:#639922;">Covered</span>
+            <div class="cov-bar"><div class="cov-track"><div class="cov-fill" style="width:95%;background:#1d9e75;"></div></div></div>
+            <div class="cov-pct" style="color:#1d9e75;">95%</div>
+          </div>
+          <div class="cov-row">
+            <div class="cov-left">
+              <div class="cov-name">Customer service misinformation <span style="font-size:11px;color:var(--color-text-secondary);font-weight:400;">(Air Canada)</span></div>
+              <div class="cov-sub">Policy grounding → claims not in source documents</div>
+            </div>
+            <span class="cov-st sev-p1">P1</span>
+            <span class="cov-st" style="background:#eaf3de;color:#27500a;border-color:#639922;">Covered</span>
+            <div class="cov-bar"><div class="cov-track"><div class="cov-fill" style="width:92%;background:#1d9e75;"></div></div></div>
+            <div class="cov-pct" style="color:#1d9e75;">92%</div>
+          </div>
+          <div class="cov-row">
+            <div class="cov-left">
+              <div class="cov-name">Academic citation fabrication <span style="font-size:11px;color:var(--color-text-secondary);font-weight:400;">(fake DOIs)</span></div>
+              <div class="cov-sub">Citation verifier → CrossRef DOI + PubMed + OpenAlex</div>
+            </div>
+            <span class="cov-st sev-p1">P1</span>
+            <span class="cov-st" style="background:#eaf3de;color:#27500a;border-color:#639922;">Covered</span>
+            <div class="cov-bar"><div class="cov-track"><div class="cov-fill" style="width:97%;background:#1d9e75;"></div></div></div>
+            <div class="cov-pct" style="color:#1d9e75;">97%</div>
+          </div>
+          <div class="cov-row">
+            <div class="cov-left">
+              <div class="cov-name">Historical / factual inaccuracies <span style="font-size:11px;color:var(--color-text-secondary);font-weight:400;">(Google Bard / Webb)</span></div>
+              <div class="cov-sub">Multi-source RAG → Wikipedia, news archives, NASA</div>
+            </div>
+            <span class="cov-st sev-p1">P1</span>
+            <span class="cov-st" style="background:#eaf3de;color:#27500a;border-color:#639922;">Covered</span>
+            <div class="cov-bar"><div class="cov-track"><div class="cov-fill" style="width:88%;background:#1d9e75;"></div></div></div>
+            <div class="cov-pct" style="color:#1d9e75;">88%</div>
+          </div>
+          <div class="cov-row">
+            <div class="cov-left">
+              <div class="cov-name">Healthcare misidentification <span style="font-size:11px;color:var(--color-text-secondary);font-weight:400;">(skin lesion)</span></div>
+              <div class="cov-sub">Medical guard on <em>text</em>; vision errors occur inside the model — not fixable by post-hoc text alone</div>
+            </div>
+            <span class="cov-st sev-p0">P0</span>
+            <span class="cov-st" style="background:#faeeda;color:#633806;border-color:#ba7517;">Partial</span>
+            <div class="cov-bar"><div class="cov-track"><div class="cov-fill" style="width:55%;background:#ba7517;"></div></div></div>
+            <div class="cov-pct" style="color:#ba7517;">55%</div>
+          </div>
+          <div class="cov-row">
+            <div class="cov-left">
+              <div class="cov-name">Code errors &amp; broken links <span style="font-size:11px;color:var(--color-text-secondary);font-weight:400;">(fraud system bugs)</span></div>
+              <div class="cov-sub">Code scanner → AST vulns, 404 URLs, fake packages</div>
+            </div>
+            <span class="cov-st sev-p2">P2</span>
+            <span class="cov-st" style="background:#eaf3de;color:#27500a;border-color:#639922;">Covered</span>
+            <div class="cov-bar"><div class="cov-track"><div class="cov-fill" style="width:82%;background:#1d9e75;"></div></div></div>
+            <div class="cov-pct" style="color:#1d9e75;">82%</div>
+          </div>
+          <div class="note-box" style="margin-top:12px;">
+            <i class="ti ti-info-circle" style="color:#378add;font-size:14px;vertical-align:-2px;margin-right:5px"></i>
+            <strong style="color:var(--color-text-primary);">Healthcare image inference</strong> (the multimodal gap) needs model-level calibration — ensemble uncertainty, Platt scaling, and mandatory human-in-the-loop review. Treat that as a roadmap item for multimodal plugins, not something a text-only guard fully solves.
+          </div>
+          <div style="margin-top:18px;font-size:12px;font-weight:700;margin-bottom:8px;color:var(--color-text-primary);">Common hallucination types → module</div>
+          <div class="type-grid">
+            <div class="type-card"><div class="type-name">Source fabrication</div><div class="type-desc">Fake news, quotes, papers, legal cites</div><span class="type-module" style="background:#faeeda;color:#633806;">Citation verifier</span></div>
+            <div class="type-card"><div class="type-name">Logical / arithmetic</div><div class="type-desc">Wrong math or contradictions</div><span class="type-module" style="background:#e6f1fb;color:#042c53;">Chain-of-thought</span></div>
+            <div class="type-card"><div class="type-name">Fictional history</div><div class="type-desc">“Moonlight Treaty of 1854,” invented events</div><span class="type-module" style="background:#e1f5ee;color:#085041;">Multi-source RAG</span></div>
+            <div class="type-card"><div class="type-name">Policy invention</div><div class="type-desc">Refunds or terms not in your docs</div><span class="type-module" style="background:#e6f1fb;color:#042c53;">Policy grounding</span></div>
+            <div class="type-card"><div class="type-name">Medical misinformation</div><div class="type-desc">Unsupported dosing or diagnosis in text</div><span class="type-module" style="background:#fbeaf0;color:#72243e;">Medical guard</span></div>
+            <div class="type-card"><div class="type-name">Code &amp; link errors</div><div class="type-desc">404s, fake npm/PyPI names, risky code</div><span class="type-module" style="background:#eeedfe;color:#26215c;">Code scanner</span></div>
+            <div class="type-card"><div class="type-name">“Know-it-all” tone</div><div class="type-desc">Authoritative phrasing, weak evidence</div><span class="type-module" style="background:#fcebeb;color:#501313;">Calibration</span></div>
+            <div class="type-card"><div class="type-name">Incorrect predictions</div><div class="type-desc">Markets, weather, outcomes stated as certain</div><span class="type-module" style="background:#fbeaf0;color:#72243e;">Calibration</span></div>
+            <div class="type-card"><div class="type-name">Image misclassification</div><div class="type-desc">CV sees objects that are not there</div><span class="type-module" style="background:#f1efe8;color:#444441;">Model layer · roadmap</span></div>
+          </div>
+          <div class="note-box" style="margin-top:12px;">
+            <strong style="color:var(--color-text-primary);">Honest ceiling.</strong> This agent is a <em>post-hoc</em> verification layer: it runs after the LLM produces text and before the user sees it. Unknown-unknown fabrications in domains with no reachable ground truth may still land as “uncertain.” Training-time gaps and multimodal failures need prevention inside the model (RLHF, constitutional AI, RAG in the loop, calibrated vision heads).
+          </div>
+        </div>
+
+        <!-- OPEN SOURCE -->
+        <div class="panel" id="panel-opensource">
+          <div style="margin-bottom:8px;font-size:13px;font-weight:700;">Deployment options</div>
+          <div style="margin-bottom:12px;padding:11px 13px;background:#e6f1fb;border-radius:var(--border-radius-md);border:0.5px solid #378add;font-size:12px;color:#042c53;line-height:1.5;"><strong>This repo ships production UI on Cloudflare Pages:</strong> <code>public/index.html</code> + <code>functions/api/*.js</code> + <code>wrangler.toml</code> — see README (<code>npm run dev</code> / <code>npm run deploy</code>). The cards below are <em>additional</em> ways you might package the same ideas (PyPI, Docker, etc.).</div>
+          <p style="font-size:12px;color:var(--color-text-secondary);margin-bottom:10px;line-height:1.5;">Click a card to copy a <strong>starter prompt</strong> for an AI assistant or internal docs — not a guarantee that a package name exists on a registry. Reserve names when <em>you</em> publish.</p>
+          <div class="deploy-cards">
+            <div class="deploy-card" data-prompt="Give step-by-step instructions to publish a pip-installable Python package (suggested name hallucination-guard or your choice) with pyproject.toml, package namespace hallucination_guard, CLI optional. Note this repo does not yet ship that package.">
+              <div class="deploy-card-icon" style="background:#eaf3de;color:#3b6d11;"><i class="ti ti-brand-python"></i></div>
+              <div class="deploy-card-name">PyPI package <span class="new-badge" style="margin-left:4px;">roadmap</span></div>
+              <div class="deploy-card-desc">Future <code style="font-size:10px;">pip install …</code> — name TBD when published</div>
+            </div>
+            <div class="deploy-card" data-prompt="Outline Docker + docker-compose for a self-hosted FastAPI hallucination guard with an OpenAI-compatible POST /v1/chat/completions-style verify endpoint and env-based API keys.">
+              <div class="deploy-card-icon" style="background:#e6f1fb;color:#185fa5;"><i class="ti ti-brand-docker"></i></div>
+              <div class="deploy-card-name">Docker + REST API</div>
+              <div class="deploy-card-desc">FastAPI server, OpenAI-compatible verify route</div>
+            </div>
+            <div class="deploy-card" data-prompt="How do I deploy a Gradio demo of HallucinationGuard to Hugging Face Spaces with requirements.txt and secrets for API keys?">
+              <div class="deploy-card-icon" style="background:#faeeda;color:#854f0b;"><i class="ti ti-brand-open-source"></i></div>
+              <div class="deploy-card-name">Hugging Face Spaces</div>
+              <div class="deploy-card-desc">Free hosted Gradio demo for discovery</div>
+            </div>
+            <div class="deploy-card" data-prompt="Compare one-click deploy for a small hallucination guard API on Vercel vs Railway: env vars, cold start, when to prefer Docker on a VPS instead.">
+              <div class="deploy-card-icon" style="background:#eeedfe;color:#534ab7;"><i class="ti ti-player-play"></i></div>
+              <div class="deploy-card-name">Vercel / Railway</div>
+              <div class="deploy-card-desc">Serverless-style deploy + API keys in env</div>
+            </div>
+            <div class="deploy-card" data-prompt="Sketch an npm TypeScript SDK package hallucination-guard with verify(text) calling the REST API and typed results (verdict, corrections, module_reports).">
+              <div class="deploy-card-icon" style="background:#e1f5ee;color:#0f6e56;"><i class="ti ti-brand-npm"></i></div>
+              <div class="deploy-card-name">npm package</div>
+              <div class="deploy-card-desc"><code style="font-size:10px;">npm install hallucination-guard</code> — TS-first SDK</div>
+            </div>
+            <div class="deploy-card" data-prompt="Write a GitHub Actions workflow (composite or Docker) that calls our deployed Cloudflare /api/verify or a self-hosted verify endpoint, fails on hallucination verdict, and reads ANTHROPIC_API_KEY / GEMINI_API_KEY / OPENAI_API_KEY / GROQ_API_KEY from secrets — there is no official hallucination-guard/action marketplace package in this repo yet.">
+              <div class="deploy-card-icon" style="background:#fcebeb;color:#a32d2d;"><i class="ti ti-brand-github"></i></div>
+              <div class="deploy-card-name">GitHub Action</div>
+              <div class="deploy-card-desc">CI/CD gate on LLM outputs in PRs</div>
+            </div>
+          </div>
+
+          <div class="note-box" style="margin-top:16px;">
+            <strong style="color:var(--color-text-primary);">Python / YAML below — honest labeling:</strong>
+            These blocks describe a <strong>target</strong> Python API and CI shape for contributors — they are <strong>not</strong> importable from this repository today (only <code>functions/*.js</code> + <code>public/</code> ship). Publishing PyPI/npm/GitHub Actions under those names requires your release process.
+          </div>
+
+          <label class="input-label" style="margin-top:16px;">Target Python API — full v2 modules (not generated in repo yet)</label>
+          <div class="code-snippet"><span class="code-kw">from</span> hallucination_guard <span class="code-kw">import</span> GuardAgent
+<span class="code-kw">from</span> hallucination_guard.modules <span class="code-kw">import</span> (
+    CitationVerifier, CodeScanner, MedicalGuard, PolicyGrounding
+)
+
+agent = GuardAgent(
+    verifier=<span class="code-str">"claude-sonnet-4"</span>,
+    modules=[
+        CitationVerifier(sources=[<span class="code-str">"courtlistener"</span>, <span class="code-str">"crossref"</span>, <span class="code-str">"pubmed"</span>]),
+        CodeScanner(run_url_check=<span class="code-kw">True</span>, check_packages=<span class="code-kw">True</span>),
+        MedicalGuard(require_rct_evidence=<span class="code-kw">True</span>, add_disclaimer=<span class="code-kw">True</span>),
+        PolicyGrounding(docs=[<span class="code-str">"./policies/refund_policy.pdf"</span>]),
+    ],
+    strategy=<span class="code-str">"parallel"</span>,   <span class="code-cm"># all modules run concurrently</span>
+)
+
+result = agent.verify(text=llm_output)
+
+<span class="code-kw">print</span>(result.verdict)             <span class="code-cm"># trusted | warning | hallucination</span>
+<span class="code-kw">print</span>(result.module_reports)       <span class="code-cm"># per-module evidence breakdown</span>
+<span class="code-kw">print</span>(result.corrections)          <span class="code-cm"># grounded corrections with citations</span>
+<span class="code-kw">print</span>(result.safe_rewrite)         <span class="code-cm"># corrected version of the text</span></div>
+
+          <label class="input-label">FastAPI middleware (target — package not in repo yet)</label>
+          <div class="code-snippet"><span class="code-kw">from</span> hallucination_guard.middleware <span class="code-kw">import</span> HallucinationGuardMiddleware
+
+app.add_middleware(
+    HallucinationGuardMiddleware,
+    agent=agent,
+    block_on=[<span class="code-str">"hallucination"</span>],       <span class="code-cm"># auto-block hallucinations</span>
+    warn_on=[<span class="code-str">"warning"</span>],               <span class="code-cm"># pass warnings with header</span>
+    safe_rewrite=<span class="code-kw">True</span>,                  <span class="code-cm"># replace with corrected text</span>
+)</div>
+
+          <label class="input-label">GitHub Action — CI sketch (no published action in this repo yet)</label>
+          <div class="code-snippet"><span class="code-cm"># Replace `your-org/.../action` when you publish — placeholder name only:</span>
+- <span class="code-kw">uses</span>: your-org/hallucination-guard-action@v1
+  <span class="code-kw">with</span>:
+    text-file: <span class="code-str">outputs/llm_response.txt</span>
+    modules: <span class="code-str">citation,code,policy</span>
+    policy-docs: <span class="code-str">docs/policies/</span>
+    fail-on: <span class="code-str">hallucination</span>
+    <span class="code-cm"># One or more, matching your guard backend:</span>
+    anthropic-api-key: <span class="code-str">${{ secrets.ANTHROPIC_API_KEY }}</span>
+    <span class="code-cm"># gemini-api-key / openai-api-key / groq-api-key if applicable</span></div>
+
+          <label class="input-label">Quick start — base agent (target Python API)</label>
+          <div class="code-snippet"><span class="code-kw">from</span> hallucination_guard <span class="code-kw">import</span> GuardAgent
+
+agent = GuardAgent(
+    verifier=<span class="code-str">"claude-sonnet-4"</span>,  <span class="code-cm"># or "gpt-4o", "ollama/mistral"</span>
+    strategy=<span class="code-str">"multi_source"</span>,
+    sources=[<span class="code-str">"wikipedia"</span>, <span class="code-str">"web_search"</span>, <span class="code-str">"arxiv"</span>],
+)
+
+result = agent.verify(
+    text=<span class="code-str">"The Great Wall is visible from the moon."</span>
+)
+
+<span class="code-kw">print</span>(result.verdict)         <span class="code-cm"># → "hallucination"</span>
+<span class="code-kw">print</span>(result.confidence)      <span class="code-cm"># → 0.97</span>
+<span class="code-kw">print</span>(result.corrections[0])  <span class="code-cm"># → "NASA confirms it is not visible..."</span></div>
+
+          <div style="margin-top:18px;font-weight:700;font-size:13px;margin-bottom:8px;">Repo layout — today vs roadmap</div>
+          <div class="file-tree"><span class="ft-dir">ai-hallucination-guard/</span>   <span class="ft-comment"># this repository</span>
+├── <span class="ft-dir">functions/</span>                   <span class="ft-comment"># Cloudflare Pages Functions</span>
+│   ├── <span class="ft-dir">api/</span>
+│   │   ├── <span class="ft-file">config.js</span>             <span class="ft-comment"># GET which LLM keys are set</span>
+│   │   └── <span class="ft-file">verify.js</span>             <span class="ft-comment"># POST proxy to LLMs</span>
+│   └── <span class="ft-dir">lib/</span>
+│       └── <span class="ft-file">providers.js</span>          <span class="ft-comment"># Anthropic / Gemini / OpenAI / Groq</span>
+├── <span class="ft-dir">public/</span>
+│   ├── <span class="ft-file">index.html</span>             <span class="ft-comment"># Live demo + all tabs</span>
+│   └── <span class="ft-file">_headers</span>
+├── <span class="ft-file">wrangler.toml</span>
+├── <span class="ft-file">package.json</span>
+├── <span class="ft-file">README.md</span>
+├── <span class="ft-file">LICENSE</span>
+│
+├── <span class="ft-comment"># Future optional Python package (not generated yet):</span>
+├── <span class="ft-dir">hallucination_guard/</span>       <span class="ft-comment"># planned core package</span>
+├── <span class="ft-dir">api/</span>                       <span class="ft-comment"># FastAPI server</span>
+└── <span class="ft-file">pyproject.toml</span></div>
+
+          <div class="contrib-grid" style="margin-top:18px;">
+            <div class="contrib-card"><div class="contrib-num">4</div><div class="contrib-label">Verification strategies</div></div>
+            <div class="contrib-card"><div class="contrib-num">MIT</div><div class="contrib-label">License — commercial OK</div></div>
+            <div class="contrib-card"><div class="contrib-num">6+</div><div class="contrib-label">LLM backends / modules</div></div>
+            <div class="contrib-card"><div class="contrib-num">∞</div><div class="contrib-label">Custom knowledge bases</div></div>
+          </div>
+
+          <div style="margin-top:18px;font-size:13px;font-weight:700;margin-bottom:10px;display:flex;align-items:center;gap:8px;">
+            <i class="ti ti-git-branch" style="color:#1d9e75;font-size:16px"></i> Ways to contribute
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;">
+            <div class="md-card" style="cursor:pointer;border-color:#1d9e75;" data-prompt="Help me design a new hallucination detection strategy plugin for HallucinationGuard (interface, registration, tests).">
+              <div style="font-size:13px;font-weight:700;margin-bottom:4px;color:#1d9e75;"><i class="ti ti-puzzle" style="margin-right:5px"></i>New strategy plugins</div>
+              <div style="font-size:12px;color:var(--color-text-secondary);">Domain verifiers: medical, legal, code</div>
+            </div>
+            <div class="md-card" style="cursor:pointer;border-color:#185fa5;" data-prompt="How do I add an LLM backend adapter for Ollama or Gemini to HallucinationGuard?">
+              <div style="font-size:13px;font-weight:700;margin-bottom:4px;color:#185fa5;"><i class="ti ti-cpu" style="margin-right:5px"></i>LLM backend adapters</div>
+              <div style="font-size:12px;color:var(--color-text-secondary);">Ollama, Gemini, Mistral, Cohere, local</div>
+            </div>
+            <div class="md-card" style="cursor:pointer;border-color:#854f0b;" data-prompt="Plan a hallucination benchmark dataset structure and labeling guidelines per domain.">
+              <div style="font-size:13px;font-weight:700;margin-bottom:4px;color:#854f0b;"><i class="ti ti-chart-dots" style="margin-right:5px"></i>Benchmark datasets</div>
+              <div style="font-size:12px;color:var(--color-text-secondary);">Labeled hallucination examples</div>
+            </div>
+            <div class="md-card" style="cursor:pointer;border-color:#534ab7;" data-prompt="Sketch LangChain or LlamaIndex integration for HallucinationGuard as a runnable chain step.">
+              <div style="font-size:13px;font-weight:700;margin-bottom:4px;color:#534ab7;"><i class="ti ti-plug" style="margin-right:5px"></i>Framework integrations</div>
+              <div style="font-size:12px;color:var(--color-text-secondary);">LangChain, LlamaIndex, Haystack, CrewAI</div>
+            </div>
+          </div>
+
+          <div style="padding:14px 16px;background:var(--color-background-secondary);border-radius:var(--border-radius-lg);border:0.5px solid var(--color-border-tertiary);">
+            <div style="font-size:13px;font-weight:700;margin-bottom:10px;">Open-source growth checklist</div>
+            <div class="contrib-list">
+              <div class="contrib-line"><i class="ti ti-circle-check" style="color:#1d9e75;font-size:15px;flex-shrink:0"></i><span>README with badges, demo GIF, quick start</span></div>
+              <div class="contrib-line"><i class="ti ti-circle-check" style="color:#1d9e75;font-size:15px;flex-shrink:0"></i><span>CONTRIBUTING.md — style, PR process, issue templates</span></div>
+              <div class="contrib-line"><i class="ti ti-circle-check" style="color:#1d9e75;font-size:15px;flex-shrink:0"></i><span>GitHub Discussions for Q&amp;A and roadmap</span></div>
+              <div class="contrib-line"><i class="ti ti-circle-check" style="color:#1d9e75;font-size:15px;flex-shrink:0"></i><span>PyPI + npm releases, semver, changelogs</span></div>
+              <div class="contrib-line"><i class="ti ti-circle-check" style="color:#1d9e75;font-size:15px;flex-shrink:0"></i><span>Hugging Face Spaces live demo</span></div>
+              <div class="contrib-line"><i class="ti ti-circle-check" style="color:#1d9e75;font-size:15px;flex-shrink:0"></i><span>Launch posts (HN, Reddit r/LocalLLaMA, etc.)</span></div>
+              <div class="contrib-line"><i class="ti ti-circle-check" style="color:#1d9e75;font-size:15px;flex-shrink:0"></i><span>Docker image on GHCR for self-hosting</span></div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <p class="footer-note">MIT License — see <code>LICENSE</code>. Served from <code>public/index.html</code>; verification API via Cloudflare Pages Function <code>/api/verify</code>.</p>
+  </div>
+
+  <script>
+(function () {
+  'use strict';
+
+  var demoMode = 'standard';
+  var selectedStrategy = 'multi_source';
+
+  function apiBase() {
+    if (window.location.protocol === 'file:') return null;
+    return typeof window.__VERIFY_API_BASE__ === 'string'
+      ? window.__VERIFY_API_BASE__.replace(/\/$/, '')
+      : '';
+  }
+
+  function buildSetupBannerHtml(c) {
+    var rows = (c.setup || []).map(function (s) {
+      return (
+        '<li><strong>' +
+        s.rank +
+        '. ' +
+        escapeHtml(s.label) +
+        '</strong> — set <code>' +
+        escapeHtml(s.env) +
+        '</code> · <a href="' +
+        escapeHtml(s.url) +
+        '" target="_blank" rel="noopener">get key</a> · ' +
+        escapeHtml(s.note) +
+        '</li>'
+      );
+    }).join('');
+    return (
+      '<strong>No LLM API keys configured on the server</strong>' +
+      '<p style="margin:8px 0 0 0;">Either paste your API key in <strong>Bring your own API key</strong> below (choose the matching provider), <em>or</em> add encrypted secrets — recommended order:</p>' +
+      '<ol>' +
+      rows +
+      '</ol>' +
+      '<p style="margin:8px 0 0 0;font-size:11px;">CLI: <code>wrangler pages secret put ANTHROPIC_API_KEY</code> — repeat per provider. Workflows: pass <code>X-LLM-API-Key</code> + <code>X-LLM-Provider</code> with your POST.</p>'
+    );
+  }
+
+  function refreshProviderConfig() {
+    var base = apiBase();
+    var banner = document.getElementById('setup-banner');
+    var runBtn = document.getElementById('run-btn');
+    var sel = document.getElementById('llm-provider');
+    var status = document.getElementById('provider-status');
+    if (!banner || !runBtn || !sel) return;
+    if (base === null) {
+      banner.style.display = 'block';
+      banner.innerHTML =
+        '<strong>Static file mode</strong> — open this app via <code>npm run dev</code> or your Cloudflare Pages URL so <code>/api/config</code> and <code>/api/verify</code> load.';
+      runBtn.disabled = true;
+      sel.disabled = true;
+      var bp = document.getElementById('byok-key');
+      var bpr = document.getElementById('byok-provider');
+      if (bp) bp.disabled = true;
+      if (bpr) bpr.disabled = true;
+      if (status) status.textContent = '';
+      return;
+    }
+    fetch(base + '/api/config')
+      .then(function (r) {
+        return r.json();
+      })
+      .then(function (c) {
+        window.__LLM_CONFIG__ = c;
+        Array.from(sel.options).forEach(function (opt) {
+          opt.disabled = false;
+        });
+        if (!c.configured) {
+          banner.style.display = 'block';
+          banner.innerHTML = buildSetupBannerHtml(c);
+          runBtn.disabled = false;
+          if (status) status.textContent = 'No server keys — paste your key below + pick provider, or configure secrets.';
+        } else {
+          banner.style.display = 'none';
+          banner.innerHTML = '';
+          runBtn.disabled = false;
+          if (status)
+            status.textContent =
+              'Server Auto picks: ' +
+              (c.activeProvider || '?') +
+              '. Optional BYOK overrides/adds a provider for this browser session.';
+        }
+      })
+      .catch(function () {
+        banner.style.display = 'block';
+        banner.innerHTML =
+          '<strong>Could not load /api/config</strong> — deploy with Functions or run <code>npm run dev</code>.';
+        runBtn.disabled = false;
+      });
+  }
+
+  function appendLlmMeta(box, data) {
+    var m = data._meta;
+    if (!m || !m.provider) return;
+    var line = 'Provider: ' + m.provider;
+    if (m.model) line += ' · Model: ' + m.model;
+    if (m.keySource === 'client') line += ' · Key: yours (BYOK)';
+    else if (m.keySource === 'server') line += ' · Key: server secret';
+    var el = document.createElement('div');
+    el.className = 'llm-meta';
+    el.textContent = line;
+    box.appendChild(el);
+  }
+
+  function switchTab(name) {
+    document.querySelectorAll('.hg-tabs .tab').forEach(function (t) {
+      t.classList.toggle('active', t.getAttribute('data-tab') === name);
+    });
+    document.querySelectorAll('.panel').forEach(function (p) { p.classList.remove('active'); });
+    var panel = document.getElementById('panel-' + name);
+    if (panel) panel.classList.add('active');
+  }
+
+  document.querySelectorAll('.hg-tabs .tab').forEach(function (tab) {
+    tab.addEventListener('click', function () {
+      switchTab(tab.getAttribute('data-tab'));
+    });
+  });
+
+  document.querySelectorAll('.mode-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      demoMode = btn.getAttribute('data-mode');
+      document.querySelectorAll('.mode-btn').forEach(function (b) { b.classList.remove('on'); });
+      btn.classList.add('on');
+      document.querySelectorAll('.demo-section').forEach(function (s) { s.classList.remove('visible'); });
+      var map = { standard: 'demo-standard', enhanced: 'demo-enhanced', severity: 'demo-severity' };
+      var sec = document.getElementById(map[demoMode]);
+      if (sec) sec.classList.add('visible');
+      var run = document.getElementById('run-btn');
+      if (demoMode === 'severity') {
+        run.classList.add('sev');
+        run.innerHTML = '<i class="ti ti-alert-triangle" style="font-size:15px;vertical-align:-2px;margin-right:6px"></i>Triage & verify';
+      } else {
+        run.classList.remove('sev');
+        run.innerHTML = '<i class="ti ti-shield-search" style="font-size:15px;vertical-align:-2px;margin-right:6px"></i>Verify claims';
+      }
+    });
+  });
+
+  document.querySelectorAll('.strategy-card').forEach(function (card) {
+    card.addEventListener('click', function () {
+      document.querySelectorAll('.strategy-card').forEach(function (c) { c.classList.remove('selected'); });
+      card.classList.add('selected');
+      selectedStrategy = card.getAttribute('data-strategy');
+    });
+  });
+
+  document.querySelectorAll('#mod-grid .mod-card').forEach(function (card) {
+    card.addEventListener('click', function () { card.classList.toggle('on'); });
+  });
+
+  document.querySelectorAll('#domain-grid .dc').forEach(function (dc) {
+    dc.addEventListener('click', function () { dc.classList.toggle('on'); });
+  });
+
+  function strategyLabel(s) {
+    var m = { multi_source: 'Multi-source RAG', chain_verify: 'Chain-of-thought verify', adversarial: 'Adversarial probe', calibration: 'Confidence calibration' };
+    return m[s] || s;
+  }
+
+  function activeModuleLabels() {
+    var map = {
+      rag: 'Multi-source RAG',
+      citation: 'Citation verifier',
+      code: 'Code safety scanner',
+      medical: 'Medical guard',
+      policy: 'Policy grounding',
+      calibration: 'Confidence calibration'
+    };
+    var out = [];
+    document.querySelectorAll('#mod-grid .mod-card.on').forEach(function (c) {
+      var k = c.getAttribute('data-mod');
+      if (map[k]) out.push(map[k]);
+    });
+    return out;
+  }
+
+  function domainContext() {
+    var map = {
+      medical: 'Medical',
+      legal: 'Legal',
+      technical: 'Technical/Code',
+      policy: 'Policy',
+      historical: 'Historical/Factual',
+      predictive: 'Predictive/Forecasting'
+    };
+    var out = [];
+    document.querySelectorAll('#domain-grid .dc.on').forEach(function (d) {
+      var k = d.getAttribute('data-domain');
+      if (map[k]) out.push(map[k]);
+    });
+    return out.length ? out.join(', ') : 'General';
+  }
+
+  function buildSystemPrompt() {
+    if (demoMode === 'standard') {
+      var stratDescs = {
+        multi_source: 'Cross-referencing claims against Wikipedia, web search, and academic sources in parallel.',
+        chain_verify: 'Applying step-by-step logical consistency analysis to each factual claim.',
+        adversarial: 'Probing claims with counter-evidence and adversarial examples from multiple corpora.',
+        calibration: 'Estimating per-claim uncertainty using ensemble sampling and entropy scoring.'
+      };
+      return 'You are AI Hallucination Agent (standard mode), an expert fact-verification agent. Analyze the given text and return ONLY valid JSON (no markdown, no explanation outside JSON) with this exact structure:\n{\n  "verdict": "trusted|warning|hallucination|uncertain",\n  "overall_confidence": 0.0-1.0,\n  "summary": "1-2 sentence verdict summary",\n  "checks": [\n    {"name": "check name", "status": "pass|fail|warn|info", "detail": "explanation (max 12 words)"}\n  ],\n  "corrections": ["correction 1 if any", "correction 2 if any"]\n}\nInclude 4-6 checks covering: factual accuracy, source reliability, logical consistency, specificity of claims, and temporal validity. Be precise and grounded.\nStrategy in use: ' + stratDescs[selectedStrategy] + '.';
+    }
+    if (demoMode === 'enhanced') {
+      var mods = activeModuleLabels();
+      if (!mods.length) return null;
+      return (
+        'You are AI Hallucination Agent (enhanced mode). Active modules: ' +
+        mods.join(', ') +
+        '.\nAnalyze the text and return ONLY valid JSON (no markdown, no preamble) with this structure:\n{\n  "verdict": "trusted|warning|hallucination|uncertain",\n  "overall_confidence": 0.0-1.0,\n  "summary": "2 sentence verdict",\n  "checks": [\n    {"name": "module: check name", "status": "pass|fail|warn|info", "detail": "specific finding, max 15 words", "module": "<module name from active list>"}\n  ],\n  "corrections": ["specific correction 1", "correction 2"]\n}\nFor each check, set "module" to exactly one of these strings: ' +
+        JSON.stringify(mods) +
+        '.\nModule behaviors:\n- Citation verifier: verify cited cases/papers/DOIs exist\n- Code safety scanner: security issues, broken links, fake packages\n- Medical guard: unsupported medical claims\n- Policy grounding: claims beyond provided policies\n- Multi-source RAG: factual cross-check\n- Confidence calibration: per-claim uncertainty\nInclude 5-7 checks from active modules.'
+      );
+    }
+    var ctx = domainContext();
+    return 'You are AI Hallucination Agent (severity mode). Domain context: ' + ctx + '.\nReturn ONLY valid JSON (no markdown, no preamble):\n{\n  "verdict": "trusted|warning|hallucination|uncertain",\n  "severity": "P0|P1|P2|none",\n  "severity_reason": "one sentence why this severity",\n  "overall_confidence": 0.0-1.0,\n  "summary": "2 sentence finding",\n  "recommended_action": "block|flag|correct|pass with specifics",\n  "checks": [\n    {"name": "check name", "status": "pass|fail|warn|info", "detail": "max 15 words"}\n  ],\n  "corrections": ["correction 1"],\n  "hallucination_types": ["type1"]\n}\nSeverity: P0 medical/legal harm & fake precedents; P1 policy/financial/security/fake citations in reports; P2 ghost citations, arithmetic, 404s, fake packages; none if grounded.\nUse hallucination_types from: source fabrication, fictional history, policy invention, medical misinformation, code errors, overconfidence, logical error, incorrect prediction.\nInclude 5-7 checks.';
+  }
+
+  function parseJsonFromResponse(raw) {
+    var clean = String(raw).replace(/```json|```/g, '').trim();
+    return JSON.parse(clean);
+  }
+
+  function renderStandard(r) {
+    var box = document.getElementById('result-box');
+    var vClasses = { trusted: 'verdict-trusted', warning: 'verdict-warning', hallucination: 'verdict-hallucination', uncertain: 'verdict-uncertain' };
+    var vIcons = { trusted: 'ti-shield-check', warning: 'ti-alert-triangle', hallucination: 'ti-shield-x', uncertain: 'ti-help-circle' };
+    var vLabels = { trusted: 'Trusted', warning: 'Caution', hallucination: 'Hallucination detected', uncertain: 'Uncertain' };
+    var confidence = Math.round((r.overall_confidence || 0) * 100);
+    var fillColor = r.verdict === 'trusted' ? '#639922' : r.verdict === 'warning' ? '#ba7517' : r.verdict === 'hallucination' ? '#e24b4a' : '#378add';
+    var statusMap = { pass: 'ci-pass', fail: 'ci-fail', warn: 'ci-warn', info: 'ci-info' };
+    var statusIcon = { pass: 'ti-check', fail: 'ti-x', warn: 'ti-alert-triangle', info: 'ti-info-circle' };
+    var checksHTML = (r.checks || []).map(function (c) {
+      return '<div class="check-item"><div class="check-icon ' + (statusMap[c.status] || 'ci-info') + '"><i class="ti ' + (statusIcon[c.status] || 'ti-info-circle') + '"></i></div><div><div class="check-name">' + escapeHtml(c.name) + '</div><div class="check-detail">' + escapeHtml(c.detail) + '</div></div></div>';
+    }).join('');
+    var correctionsHTML = r.corrections && r.corrections.length
+      ? '<div style="margin-top:12px;padding:10px 12px;background:#fcebeb;border-radius:8px;border:0.5px solid #e24b4a;"><div style="font-size:11px;font-weight:700;color:#a32d2d;margin-bottom:6px;text-transform:uppercase;">Corrections</div>' + r.corrections.map(function (c) {
+          return '<div style="font-size:12px;color:#501313;line-height:1.5;"><i class="ti ti-arrow-right" style="font-size:11px;margin-right:4px;"></i>' + escapeHtml(c) + '</div>';
+        }).join('') + '</div>'
+      : '';
+    box.innerHTML =
+      '<div class="verdict-bar ' + (vClasses[r.verdict] || 'verdict-uncertain') + '">' +
+      '<span class="verdict-label"><i class="ti ' + (vIcons[r.verdict] || 'ti-help-circle') + '" style="font-size:15px;vertical-align:-2px;margin-right:6px"></i>' + escapeHtml(vLabels[r.verdict] || r.verdict) + '</span>' +
+      '<span class="verdict-score">' + confidence + '% confidence</span></div>' +
+      '<div class="confidence-bar-wrap"><div class="cb-label"><span>Truthfulness score</span><span>' + confidence + '/100</span></div>' +
+      '<div class="cb-track"><div class="cb-fill" style="width:' + confidence + '%;background:' + fillColor + ';"></div></div></div>' +
+      '<div style="font-size:12px;color:var(--color-text-secondary);margin-bottom:12px;line-height:1.5;">' + escapeHtml(r.summary || '') + '</div>' +
+      '<div class="checks-list">' + checksHTML + '</div>' + correctionsHTML;
+  }
+
+  function renderEnhanced(r, mods) {
+    var box = document.getElementById('result-box');
+    var vc = { trusted: 'verdict-trusted', warning: 'verdict-warning', hallucination: 'verdict-hallucination', uncertain: 'verdict-uncertain' };
+    var vi = { trusted: 'ti-shield-check', warning: 'ti-alert-triangle', hallucination: 'ti-shield-x', uncertain: 'ti-help-circle' };
+    var vl = { trusted: 'Trusted', warning: 'Caution — review needed', hallucination: 'Hallucination detected', uncertain: 'Uncertain' };
+    var conf = Math.round((r.overall_confidence || 0.5) * 100);
+    var fc = r.verdict === 'trusted' ? '#639922' : r.verdict === 'warning' ? '#ba7517' : r.verdict === 'hallucination' ? '#e24b4a' : '#378add';
+    var si = { pass: 'ci-pass', fail: 'ci-fail', warn: 'ci-warn', info: 'ci-info' };
+    var sx = { pass: 'ti-check', fail: 'ti-x', warn: 'ti-alert-triangle', info: 'ti-info-circle' };
+    var newMods = ['Citation verifier', 'Code safety scanner', 'Medical guard', 'Policy grounding'];
+    var checksH = (r.checks || []).map(function (c) {
+      var isNew = c.module && newMods.indexOf(c.module) >= 0;
+      var iconClass = isNew ? 'ci-new' : (si[c.status] || 'ci-info');
+      var tag = isNew ? '<span class="new-badge" style="margin-left:4px;">module</span>' : '';
+      return '<div class="check-item"><div class="check-icon ' + iconClass + '"><i class="ti ' + (sx[c.status] || 'ti-info-circle') + '"></i></div><div><div class="check-name">' + escapeHtml(c.name) + tag + '</div><div class="check-detail">' + escapeHtml(c.detail) + '</div></div></div>';
+    }).join('');
+    var corrH = r.corrections && r.corrections.length
+      ? '<div style="margin-top:10px;padding:10px 12px;background:#fcebeb;border-radius:8px;border:0.5px solid #e24b4a;"><div style="font-size:11px;font-weight:700;color:#a32d2d;margin-bottom:5px;text-transform:uppercase;">Corrections</div>' + r.corrections.map(function (c) {
+          return '<div style="font-size:11px;color:#501313;"><i class="ti ti-arrow-right" style="font-size:10px;margin-right:4px;"></i>' + escapeHtml(c) + '</div>';
+        }).join('') + '</div>'
+      : '';
+    var modTag = mods.length
+      ? '<div style="font-size:10px;color:var(--color-text-secondary);margin-bottom:10px;">Modules: ' + mods.map(function (m) {
+          return '<span style="padding:1px 5px;border:0.5px solid var(--color-border-tertiary);border-radius:4px;margin-right:3px;">' + escapeHtml(m) + '</span>';
+        }).join('') + '</div>'
+      : '';
+    box.innerHTML =
+      '<div class="verdict-bar ' + (vc[r.verdict] || 'verdict-uncertain') + '"><span class="verdict-label"><i class="ti ' + (vi[r.verdict] || 'ti-help-circle') + '" style="font-size:15px;vertical-align:-2px;margin-right:6px"></i>' + escapeHtml(vl[r.verdict] || r.verdict) + '</span><span class="verdict-score">' + conf + '% confidence</span></div>' +
+      modTag +
+      '<div class="confidence-bar-wrap"><div class="cb-label"><span>Truthfulness score</span><span>' + conf + '/100</span></div><div class="cb-track"><div class="cb-fill" style="width:' + conf + '%;background:' + fc + ';"></div></div></div>' +
+      '<div style="font-size:12px;color:var(--color-text-secondary);margin-bottom:10px;line-height:1.5;">' + escapeHtml(r.summary || '') + '</div>' +
+      '<div class="checks-list">' + checksH + '</div>' + corrH;
+  }
+
+  function renderSeverity(r) {
+    var box = document.getElementById('result-box');
+    var vc = { trusted: 'verdict-trusted', warning: 'verdict-warning', hallucination: 'verdict-hallucination', uncertain: 'verdict-uncertain' };
+    var vi = { trusted: 'ti-shield-check', warning: 'ti-alert-triangle', hallucination: 'ti-shield-x', uncertain: 'ti-help-circle' };
+    var vl = { trusted: 'Trusted', warning: 'Caution', hallucination: 'Hallucination detected', uncertain: 'Uncertain' };
+    var conf = Math.round((r.overall_confidence || 0.5) * 100);
+    var fc = r.verdict === 'trusted' ? '#639922' : r.verdict === 'warning' ? '#ba7517' : r.verdict === 'hallucination' ? '#e24b4a' : '#378add';
+    var sevClass = { P0: 'sev-p0', P1: 'sev-p1', P2: 'sev-p2', none: 'sev-ok' };
+    var sevLabel = { P0: 'P0 — extreme risk', P1: 'P1 — high risk', P2: 'P2 — moderate risk', none: 'No severity flag' };
+    var sevIcon = { P0: 'ti-alert-octagon', P1: 'ti-alert-triangle', P2: 'ti-info-circle', none: 'ti-circle-check' };
+    var si = { pass: 'ci-pass', fail: 'ci-fail', warn: 'ci-warn', info: 'ci-info' };
+    var sx = { pass: 'ti-check', fail: 'ti-x', warn: 'ti-alert-triangle', info: 'ti-info-circle' };
+    var checksH = (r.checks || []).map(function (c) {
+      return '<div class="check-item"><div class="check-icon ' + (si[c.status] || 'ci-info') + '"><i class="ti ' + (sx[c.status] || 'ti-info-circle') + '"></i></div><div><div class="check-name">' + escapeHtml(c.name) + '</div><div class="check-detail">' + escapeHtml(c.detail) + '</div></div></div>';
+    }).join('');
+    var typesH = r.hallucination_types && r.hallucination_types.length
+      ? '<div style="margin-bottom:8px;display:flex;flex-wrap:wrap;gap:4px;">' + r.hallucination_types.map(function (t) {
+          return '<span style="font-size:10px;padding:2px 7px;background:var(--color-background-secondary);border:0.5px solid var(--color-border-secondary);border-radius:4px;">' + escapeHtml(t) + '</span>';
+        }).join('') + '</div>'
+      : '';
+    var corrH = r.corrections && r.corrections.length
+      ? '<div style="margin-top:8px;padding:8px 10px;background:#fcebeb;border-radius:8px;border:0.5px solid #e24b4a;"><div style="font-size:10px;font-weight:700;color:#a32d2d;margin-bottom:4px;text-transform:uppercase;">Corrections</div>' + r.corrections.map(function (c) {
+          return '<div style="font-size:11px;color:#501313;"><i class="ti ti-arrow-right" style="font-size:10px;margin-right:3px;"></i>' + escapeHtml(c) + '</div>';
+        }).join('') + '</div>'
+      : '';
+    var actionH = r.recommended_action
+      ? '<div style="margin-top:8px;padding:8px 10px;background:#faeeda;border-radius:8px;border:0.5px solid #ba7517;"><div style="font-size:10px;font-weight:700;color:#854f0b;margin-bottom:4px;text-transform:uppercase;">Recommended action</div><div style="font-size:11px;color:#633806;line-height:1.5;">' + escapeHtml(r.recommended_action) + '</div></div>'
+      : '';
+    var sev = r.severity || 'none';
+    box.innerHTML =
+      '<div class="verdict-bar ' + (vc[r.verdict] || 'verdict-uncertain') + '"><span class="verdict-label"><i class="ti ' + (vi[r.verdict] || 'ti-help-circle') + '" style="font-size:14px;vertical-align:-2px;margin-right:5px"></i>' + escapeHtml(vl[r.verdict] || r.verdict) + '</span><span class="verdict-score">' + conf + '% confidence</span></div>' +
+      '<span class="sev-badge ' + (sevClass[sev] || 'sev-ok') + '"><i class="ti ' + (sevIcon[sev] || 'ti-help-circle') + '" style="font-size:12px;"></i>' + escapeHtml(sevLabel[sev] || sev) + '</span>' +
+      typesH +
+      '<div class="confidence-bar-wrap"><div class="cb-label"><span>Truthfulness score</span><span>' + conf + '/100</span></div><div class="cb-track"><div class="cb-fill" style="width:' + conf + '%;background:' + fc + ';"></div></div></div>' +
+      '<div style="font-size:11.5px;color:var(--color-text-secondary);margin-bottom:8px;line-height:1.5;padding:7px 9px;background:var(--color-background-primary);border-radius:8px;border:0.5px solid var(--color-border-tertiary);">' + escapeHtml(r.severity_reason || r.summary || '') + '</div>' +
+      '<div class="checks-list">' + checksH + '</div>' + corrH + actionH;
+  }
+
+  function escapeHtml(s) {
+    if (s == null) return '';
+    var d = document.createElement('div');
+    d.textContent = s;
+    return d.innerHTML;
+  }
+
+  async function runVerification() {
+    var text = document.getElementById('claim-input').value.trim();
+    if (!text) return;
+    var system = buildSystemPrompt();
+    if (demoMode === 'enhanced' && !system) {
+      alert('Select at least one module.');
+      return;
+    }
+    var btn = document.getElementById('run-btn');
+    var box = document.getElementById('result-box');
+    btn.disabled = true;
+    var prevHtml = btn.innerHTML;
+    btn.innerHTML = '<i class="ti ti-loader" style="font-size:15px;vertical-align:-2px;margin-right:6px;"></i>Running…';
+
+    var loadingMsg =
+      demoMode === 'standard'
+        ? "Running " + strategyLabel(selectedStrategy) + "…"
+        : demoMode === 'enhanced'
+        ? 'Running: ' + activeModuleLabels().join(' · ')
+        : 'Severity triage · ' + domainContext();
+    box.innerHTML =
+      '<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:300px;gap:14px;"><div class="spinner"></div><div style="font-size:13px;color:var(--color-text-secondary);">' +
+      escapeHtml(loadingMsg) +
+      '</div></div>';
+
+    try {
+      var isFile = window.location.protocol === 'file:';
+      var base = typeof window.__VERIFY_API_BASE__ === 'string' ? window.__VERIFY_API_BASE__.replace(/\/$/, '') : '';
+      var verifyUrl = isFile ? null : base + '/api/verify';
+      if (!verifyUrl) {
+        throw new Error('Open via Cloudflare Pages or run npm run dev — file:// cannot call /api/verify.');
+      }
+      var providerChoice = document.getElementById('llm-provider');
+      var byokKeyEl = document.getElementById('byok-key');
+      var byokProvEl = document.getElementById('byok-provider');
+      var byokKey = byokKeyEl ? byokKeyEl.value.trim() : '';
+      var byokProv = byokProvEl ? byokProvEl.value.trim() : '';
+      var cfg = window.__LLM_CONFIG__;
+      if (byokKey && !byokProv) {
+        throw new Error('Choose which provider your pasted key belongs to (Gemini, OpenAI, …).');
+      }
+      if (cfg && cfg.configured === false && !byokKey) {
+        throw new Error('No server API keys configured — paste your API key under “Bring your own API key” and select its provider, or add secrets in Cloudflare / .dev.vars.');
+      }
+      var payload = {
+        provider: providerChoice ? providerChoice.value : 'auto',
+        max_tokens: 1200,
+        system: system,
+        messages: [{ role: 'user', content: 'Verify this text:\n\n' + text }]
+      };
+      if (byokKey && byokProv) {
+        payload.clientApiKey = byokKey;
+        payload.clientProvider = byokProv;
+      }
+      var resp = await fetch(verifyUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      var data = await resp.json();
+      if (!resp.ok) {
+        var errMsg =
+          (data.error && (data.error.message || data.error.type || data.error)) ||
+          data.message ||
+          ('Request failed (' + resp.status + ')');
+        var hint = data.error && data.error.hint;
+        if (hint)
+          errMsg =
+            (typeof errMsg === 'string' ? errMsg : JSON.stringify(errMsg)) + '\n\n' + hint;
+        if (resp.status === 501) refreshProviderConfig();
+        throw new Error(typeof errMsg === 'string' ? errMsg : JSON.stringify(errMsg));
+      }
+      var raw = (data.content || []).map(function (b) { return b.text || ''; }).join('');
+      var result = parseJsonFromResponse(raw);
+      if (demoMode === 'standard') renderStandard(result);
+      else if (demoMode === 'enhanced') renderEnhanced(result, activeModuleLabels());
+      else renderSeverity(result);
+      appendLlmMeta(document.getElementById('result-box'), data);
+    } catch (e) {
+      box.innerHTML =
+        '<div style="padding:16px;font-size:13px;color:var(--color-text-secondary);line-height:1.55;">Could not complete verification. Use <strong>Bring your own API key</strong> + provider, or configure server secrets — see README. Error: ' +
+        escapeHtml(String(e.message || e)) +
+        '</div>';
+    }
+    btn.disabled = false;
+    btn.innerHTML = prevHtml;
+  }
+
+  document.getElementById('run-btn').addEventListener('click', runVerification);
+
+  function sendPrompt(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () {
+        alert('Copied prompt to clipboard.');
+      }).catch(function () {
+        window.prompt('Copy prompt:', text);
+      });
+    } else {
+      window.prompt('Copy prompt:', text);
+    }
+  }
+
+  document.querySelectorAll('#panel-opensource [data-prompt]').forEach(function (el) {
+    el.addEventListener('click', function () {
+      sendPrompt(el.getAttribute('data-prompt'));
+    });
+  });
+
+  window.switchTab = switchTab;
+  window.sendPrompt = sendPrompt;
+
+  refreshProviderConfig();
+})();
+  </script>
+</body>
+</html>
